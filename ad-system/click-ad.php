@@ -56,7 +56,7 @@ $clickKey = (string) $adId;
 $lastClick = isset($_SESSION['fmads_ad_clicks'][$clickKey]) ? (int) $_SESSION['fmads_ad_clicks'][$clickKey] : 0;
 $window = defined('ADS_CLICK_DEDUPE_SECONDS') ? ADS_CLICK_DEDUPE_SECONDS : 86400;
 
-if ($lastClick <= 0 || (time() - $lastClick) >= $window) {
+if (!adsIsBot() && ($lastClick <= 0 || (time() - $lastClick) >= $window) && adsVisitorClickAllowed()) {
     $_SESSION['fmads_ad_clicks'][$clickKey] = time();
 
     try {

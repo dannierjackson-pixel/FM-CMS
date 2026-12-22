@@ -197,3 +197,51 @@ Set `ADS_MAIL_FROM` or `FM_ADS_MAIL_FROM` to choose the From address.
   `ADS_SMTP_HOST`, `ADS_SMTP_PORT`, `ADS_SMTP_SECURE`, `ADS_SMTP_USER` and
   `ADS_SMTP_PASS` in the ignored `ads-config.local.php` file. Leave the host
   blank to use PHP `mail()`.
+
+### Admin notices, bot filtering, limits, and legal pages
+
+- **Admin notices:** `register.php` emails active admin accounts when a new
+  advertiser registers. `create-ad.php` emails them when an ad is submitted
+  for review. Set `ADS_ADMIN_EMAIL` to override the admin email list.
+- **Bot filtering:** `serve-ad.php` and `click-ad.php` skip tracking and
+  charges for bots and crawlers that match `ADS_BOT_UA_PATTERN`, or requests
+  with no user agent. The ad or redirect still loads.
+- **Visitor limits:** one visitor counts up to
+  `ADS_VISITOR_DAILY_IMPRESSION_LIMIT` (default 10) impressions per ad per day.
+  Extra views show the ad but are not counted or billed. Clicks keep the
+  per-ad 24-hour dedupe and a daily cap of `ADS_VISITOR_DAILY_CLICK_LIMIT`
+  (default 10). These limits use session cookies.
+- **Terms and privacy:** `terms.php` and `privacy.php` are linked from the ad
+  server footer and the sign-up page. Review and replace the sample text
+  before you take live payments.
+- **SMTP password:** the ad server reads `ADS_SMTP_*` from the ignored
+  `ads-config.local.php` file. The CMS reads the SMTP password from the
+  ignored `includes/mail-config.local.php` file (see `mail-config.sample.php`).
+### US and Canada state/province targeting
+
+- Each ad has an optional **Target states and provinces** list on the create
+  and edit forms. Choose whole countries (US, CA), individual US states or
+  Canadian provinces. Leave it empty to show the ad everywhere.
+- Ads with a target show only to visitors in those places. If the visitor's
+  region is unknown, a targeted ad does not show. Untargeted ads always show.
+- Geo lookup is OFF by default: `ADS_GEO_LOOKUP` = `none`. With it off, no
+  headers or third-party lookup are made and targeted ads do not show.
+  Set `ADS_GEO_LOOKUP` in `ads-config.php` (or `FM_ADS_GEO_LOOKUP`) to enable:
+  - `cloudflare`: use the free Cloudflare headers `CF-IPCountry` and
+    `CF-Region-Code` only. No visitor IP goes to a third party. The site must
+    run behind Cloudflare (free plan), and `ADS_BEHIND_CLOUDFLARE` must be on
+    (`FM_ADS_BEHIND_CLOUDFLARE=1`). Without those headers, targeted ads do
+    not show.
+  - `ipwhois`: use the free `ipwho.is` API (no key, up to 1,000 lookups a day
+    per server IP, commercial use allowed). Each visitor IP is cached for one
+    day in the system temp folder (`ADS_GEO_CACHE_DIR`). **Privacy trade-off:**
+    each lookup sends the visitor IP to ipwho.is, a third party. Use `none` or
+    `cloudflare` if you do not want that.
+  - `auto`: Cloudflare headers when `ADS_BEHIND_CLOUDFLARE` is on, else ipwho.is.
+- The `CF-IPCountry` and `CF-Region-Code` headers are trusted only when
+  `ADS_BEHIND_CLOUDFLARE` is true. It is false by default, so the headers are
+  ignored and cannot be faked by visitors. Set it in `ads-config.local.php`
+  with `putenv('FM_ADS_BEHIND_CLOUDFLARE=1');` or in the environment.
+- Database update: run `update-adserver.sql` once to add the `target_states`
+  column to `ads`, or run:
+  `ALTER TABLE ads ADD COLUMN target_states VARCHAR(255) NOT NULL DEFAULT '' AFTER expires_at;`

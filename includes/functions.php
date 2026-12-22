@@ -211,6 +211,15 @@ function ensure_media_alt_column(): void {
  * [categories] shows a list of categories that hold published content.
  */
 function render_content(string $html): string {
+    // Lazy-load content images that do not set a loading mode yet.
+    $html = preg_replace_callback(
+        '/<img\b(?![^>]*\bloading\s*=)([^>]*)>/i',
+        static function (array $m): string {
+            return '<img loading="lazy"' . $m[1] . '>';
+        },
+        $html
+    ) ?? $html;
+
     $html = preg_replace_callback(
         '/\[video-ad\]/i',
         static function (): string {
@@ -244,8 +253,9 @@ function render_content(string $html): string {
  */
 function render_recent_posts(int $limit = 10): string {
     $posts = get_recent_posts($limit);
+    $archiveLink = '<p class="post-archive-link" style="margin-top:12px;"><a href="' . e(url('archive')) . '">Browse posts by month</a> &middot; <a href="' . e(url('feed')) . '">RSS feed</a></p>';
     if (!$posts) {
-        return '<p>No published posts yet.</p>';
+        return '<p>No published posts yet.</p>' . $archiveLink;
     }
 
     $html = '<div class="post-list">';
@@ -259,7 +269,7 @@ function render_recent_posts(int $limit = 10): string {
         $html .= '</article>';
     }
     $html .= '</div>';
-    $html .= '<p class="post-archive-link" style="margin-top:12px;"><a href="' . e(url('archive')) . '">Browse posts by month</a></p>';
+    $html .= $archiveLink;
     return $html;
 }
 
@@ -338,17 +348,157 @@ function get_post_months(): array {
 /**
  * Published posts from one month (format YYYY-MM). Newest post first.
  */
-function get_posts_by_month(string $month, int $limit = 100): array {
+function get_posts_by_month(string $month, int $limit = 20, int $offset = 0): array {
     $db = get_db();
     $stmt = $db->prepare('SELECT id, title, slug, excerpt, created_at
                           FROM content
                           WHERE type = "post" AND status = "published"
                             AND strftime("%Y-%m", created_at) = ?
-                          ORDER BY created_at DESC LIMIT ?');
+                          ORDER BY created_at DESC LIMIT ? OFFSET ?');
     $stmt->bindValue(1, $month);
-    $stmt->bindValue(2, $limit, PDO::PARAM_INT);
+    $stmt->bindValue(2, max(1, $limit), PDO::PARAM_INT);
+    $stmt->bindValue(3, max(0, $offset), PDO::PARAM_INT);
     $stmt->execute();
     return $stmt->fetchAll();
+}
+
+/**
+ * Count published posts in one month (format YYYY-MM).
+ */
+function count_posts_by_month(string $month): int {
+    $db = get_db();
+    $stmt = $db->prepare('SELECT COUNT(*) FROM content
+                          WHERE type = "post" AND status = "published"
+                            AND strftime("%Y-%m", created_at) = ?');
+    $stmt->execute([$month]);
+    return (int) $stmt->fetchColumn();
+}
+
+/**
+ * Related published posts for one post. Uses shared categories first,
+ * then fills with the newest other posts.
+ */
+function get_related_posts(int $contentId, int $limit = 4): array {
+    $db = get_db();
+    $limit = max(1, $limit);
+    $rows = [];
+    $seen = [$contentId => true];
+
+    $stmt = $db->prepare('SELECT DISTINCT co.id, co.title, co.slug, co.excerpt, co.created_at
+                          FROM content co
+                          INNER JOIN content_categories cc ON cc.content_id = co.id
+                          WHERE co.type = "post" AND co.status = "published" AND co.id <> ?
+                            AND cc.category_id IN (SELECT category_id FROM content_categories WHERE content_id = ?)
+                          ORDER BY co.created_at DESC LIMIT ?');
+    $stmt->bindValue(1, $contentId, PDO::PARAM_INT);
+    $stmt->bindValue(2, $contentId, PDO::PARAM_INT);
+    $stmt->bindValue(3, $limit, PDO::PARAM_INT);
+    $stmt->execute();
+    foreach ($stmt->fetchAll() as $row) {
+        $id = (int) $row['id'];
+        if (!isset($seen[$id])) {
+            $seen[$id] = true;
+            $rows[] = $row;
+        }
+    }
+
+    if (count($rows) < $limit) {
+        $fill = $db->prepare('SELECT id, title, slug, excerpt, created_at
+                              FROM content
+                              WHERE type = "post" AND status = "published" AND id <> ?
+                              ORDER BY created_at DESC LIMIT ?');
+        $fill->bindValue(1, $contentId, PDO::PARAM_INT);
+        $fill->bindValue(2, $limit * 2, PDO::PARAM_INT);
+        $fill->execute();
+        foreach ($fill->fetchAll() as $row) {
+            $id = (int) $row['id'];
+            if (!isset($seen[$id])) {
+                $seen[$id] = true;
+                $rows[] = $row;
+            }
+            if (count($rows) >= $limit) {
+                break;
+            }
+        }
+    }
+
+    return array_slice($rows, 0, $limit);
+}
+
+/**
+ * Create the contact form message log table on older installations.
+ */
+function ensure_contact_messages_table(): void {
+    static $done = false;
+    if ($done) {
+        return;
+    }
+    $db = get_db();
+    $db->exec('CREATE TABLE IF NOT EXISTS contact_messages (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        email TEXT NOT NULL,
+        subject TEXT NOT NULL,
+        message TEXT NOT NULL,
+        ip TEXT DEFAULT "",
+        email_sent INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )');
+    $done = true;
+}
+
+/**
+ * Store an uploaded image in a web-friendly size.
+ * Shrinks large images to 1600 px on the long side and re-compresses JPEG, PNG, and WebP.
+ * GIF and failed conversions fall back to the original upload.
+ */
+function cms_store_uploaded_image(string $tmpPath, string $dest, string $mime): bool {
+    $max = 1600;
+    if ($mime === 'image/gif' || !function_exists('imagecreatefromjpeg')) {
+        return @move_uploaded_file($tmpPath, $dest);
+    }
+    $loaders = [
+        'image/jpeg' => 'imagecreatefromjpeg',
+        'image/png'  => 'imagecreatefrompng',
+        'image/webp' => 'imagecreatefromwebp',
+    ];
+    if (!isset($loaders[$mime])) {
+        return @move_uploaded_file($tmpPath, $dest);
+    }
+    $img = @$loaders[$mime]($tmpPath);
+    if (!$img) {
+        return @move_uploaded_file($tmpPath, $dest);
+    }
+    $w = imagesx($img);
+    $h = imagesy($img);
+    if (max($w, $h) > $max) {
+        $scale = $max / max($w, $h);
+        $nw = max(1, (int) round($w * $scale));
+        $nh = max(1, (int) round($h * $scale));
+        $new = imagecreatetruecolor($nw, $nh);
+        if ($mime !== 'image/jpeg') {
+            imagealphablending($new, false);
+            imagesavealpha($new, true);
+            $transparent = imagecolorallocatealpha($new, 0, 0, 0, 127);
+            imagefilledrectangle($new, 0, 0, $nw, $nh, $transparent);
+        }
+        imagecopyresampled($new, $img, 0, 0, 0, 0, $nw, $nh, $w, $h);
+        imagedestroy($img);
+        $img = $new;
+    }
+    if ($mime === 'image/jpeg') {
+        imageinterlace($img, true);
+        $ok = @imagejpeg($img, $dest, 82);
+    } elseif ($mime === 'image/png') {
+        $ok = @imagepng($img, $dest, 7);
+    } else {
+        $ok = @imagewebp($img, $dest, 82);
+    }
+    imagedestroy($img);
+    if (!$ok || !is_file($dest) || filesize($dest) === 0) {
+        return @move_uploaded_file($tmpPath, $dest);
+    }
+    return true;
 }
 /**
  * ========== Categories ==========

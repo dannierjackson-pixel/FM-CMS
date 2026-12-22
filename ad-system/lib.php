@@ -807,6 +807,356 @@ function adsVideoDurationSeconds(string $uploadPath, ?string &$error = null): ?i
 /**
  * Add one impression or click to the event log and the daily totals.
  */
+/**
+ * US states and Canadian provinces that ads can target.
+ * Returns [country code => [region code => name]].
+ */
+function adsGeoRegions(): array
+{
+    return [
+        'US' => [
+            'US-AL' => 'Alabama', 'US-AK' => 'Alaska', 'US-AZ' => 'Arizona', 'US-AR' => 'Arkansas',
+            'US-CA' => 'California', 'US-CO' => 'Colorado', 'US-CT' => 'Connecticut', 'US-DE' => 'Delaware',
+            'US-DC' => 'District of Columbia', 'US-FL' => 'Florida', 'US-GA' => 'Georgia', 'US-HI' => 'Hawaii',
+            'US-ID' => 'Idaho', 'US-IL' => 'Illinois', 'US-IN' => 'Indiana', 'US-IA' => 'Iowa',
+            'US-KS' => 'Kansas', 'US-KY' => 'Kentucky', 'US-LA' => 'Louisiana', 'US-ME' => 'Maine',
+            'US-MD' => 'Maryland', 'US-MA' => 'Massachusetts', 'US-MI' => 'Michigan', 'US-MN' => 'Minnesota',
+            'US-MS' => 'Mississippi', 'US-MO' => 'Missouri', 'US-MT' => 'Montana', 'US-NE' => 'Nebraska',
+            'US-NV' => 'Nevada', 'US-NH' => 'New Hampshire', 'US-NJ' => 'New Jersey', 'US-NM' => 'New Mexico',
+            'US-NY' => 'New York', 'US-NC' => 'North Carolina', 'US-ND' => 'North Dakota', 'US-OH' => 'Ohio',
+            'US-OK' => 'Oklahoma', 'US-OR' => 'Oregon', 'US-PA' => 'Pennsylvania', 'US-RI' => 'Rhode Island',
+            'US-SC' => 'South Carolina', 'US-SD' => 'South Dakota', 'US-TN' => 'Tennessee', 'US-TX' => 'Texas',
+            'US-UT' => 'Utah', 'US-VT' => 'Vermont', 'US-VA' => 'Virginia', 'US-WA' => 'Washington',
+            'US-WV' => 'West Virginia', 'US-WI' => 'Wisconsin', 'US-WY' => 'Wyoming',
+        ],
+        'CA' => [
+            'CA-AB' => 'Alberta', 'CA-BC' => 'British Columbia', 'CA-MB' => 'Manitoba',
+            'CA-NB' => 'New Brunswick', 'CA-NL' => 'Newfoundland and Labrador', 'CA-NS' => 'Nova Scotia',
+            'CA-NT' => 'Northwest Territories', 'CA-NU' => 'Nunavut', 'CA-ON' => 'Ontario',
+            'CA-PE' => 'Prince Edward Island', 'CA-QC' => 'Quebec', 'CA-SK' => 'Saskatchewan',
+            'CA-YT' => 'Yukon',
+        ],
+    ];
+}
+
+/**
+ * All allowed target codes: country codes plus state and province codes.
+ */
+function adsGeoRegionsFlat(): array
+{
+    $flat = ['US' => 'All United States', 'CA' => 'All Canada'];
+    foreach (adsGeoRegions() as $list) {
+        foreach ($list as $code => $name) {
+            $flat[$code] = $name;
+        }
+    }
+    return $flat;
+}
+
+/**
+ * Clean a list of selected target codes into a sorted comma-separated string.
+ */
+function adsGeoFormatTargets(mixed $selected): string
+{
+    $allowed = adsGeoRegionsFlat();
+    $keep = [];
+    foreach ((is_array($selected) ? $selected : []) as $code) {
+        $code = strtoupper(trim((string) $code));
+        if (isset($allowed[$code])) {
+            $keep[$code] = true;
+        }
+    }
+    $codes = array_keys($keep);
+    sort($codes);
+    return implode(',', $codes);
+}
+
+/**
+ * Multi-select form field for state and province targeting.
+ */
+function adsGeoSelectForm(string $selectedCsv): string
+{
+    $selected = [];
+    foreach (explode(',', strtoupper($selectedCsv)) as $code) {
+        $code = trim($code);
+        if ($code !== '') {
+            $selected[$code] = true;
+        }
+    }
+    $html = '<label for="target_states">Target states and provinces (optional)</label>';
+    $html .= '<select id="target_states" name="target_states[]" multiple size="10">';
+    $html .= '<optgroup label="Whole country">';
+    foreach (['US' => 'All United States (US)', 'CA' => 'All Canada (CA)'] as $code => $label) {
+        $html .= '<option value="' . h($code) . '"' . (isset($selected[$code]) ? ' selected' : '') . '>' . h($label) . '</option>';
+    }
+    $html .= '</optgroup>';
+    foreach (adsGeoRegions() as $country => $list) {
+        $html .= '<optgroup label="' . h($country === 'US' ? 'United States' : 'Canada') . '">';
+        foreach ($list as $code => $name) {
+            $html .= '<option value="' . h($code) . '"' . (isset($selected[$code]) ? ' selected' : '') . '>' . h($name) . '</option>';
+        }
+        $html .= '</optgroup>';
+    }
+    $html .= '</select>';
+    $html .= '<p class="note">Leave empty to show the ad to everyone. Hold Ctrl (Windows) or Command (Mac) to choose more than one. Visitors outside the chosen states or provinces do not see the ad.</p>';
+    return $html;
+}
+
+/**
+ * Find a region code by its full name (used when a geo source gives a name only).
+ */
+function adsGeoCodeFromName(string $country, string $name): ?string
+{
+    $name = trim($name);
+    if ($name === '') {
+        return null;
+    }
+    $list = adsGeoRegions()[$country] ?? [];
+    foreach ($list as $code => $label) {
+        if (strcasecmp($label, $name) === 0) {
+            return $code;
+        }
+    }
+    return null;
+}
+
+/**
+ * True when a comma-separated target list accepts the visitor region.
+ * Empty target list means the ad shows everywhere. A region code like "US-CA"
+ * also matches a whole-country target "US". An unknown region matches only
+ * ads with no target.
+ */
+function adsAdMatchesRegion(string $targetStates, ?string $region): bool
+{
+    $targets = [];
+    foreach (explode(',', strtoupper($targetStates)) as $code) {
+        $code = trim($code);
+        if ($code !== '') {
+            $targets[] = $code;
+        }
+    }
+    if ($targets === []) {
+        return true;
+    }
+    if ($region === null || trim($region) === '') {
+        return false;
+    }
+    $region = strtoupper(trim($region));
+    if (in_array($region, $targets, true)) {
+        return true;
+    }
+    if (strlen($region) > 2 && in_array(substr($region, 0, 2), $targets, true)) {
+        return true;
+    }
+    return false;
+}
+
+/**
+ * Find the visitor's US state, Canadian province, or country code (US/CA).
+ * Uses Cloudflare headers when present, then the free ipwho.is lookup with
+ * a one-day cache per IP. Returns null for local IPs, other countries, or
+ * when the lookup fails.
+ */
+function adsVisitorRegion(): ?string
+{
+    static $done = false;
+    static $region = null;
+    if ($done) {
+        return $region;
+    }
+    $done = true;
+
+    $mode = strtolower(trim((string) ADS_GEO_LOOKUP));
+    if ($mode === 'none') {
+        return null;
+    }
+
+    $behindCloudflare = defined('ADS_BEHIND_CLOUDFLARE') && ADS_BEHIND_CLOUDFLARE;
+
+    if ($behindCloudflare && ($mode === 'auto' || $mode === 'cloudflare')) {
+        $cfCountry = strtoupper(trim((string) ($_SERVER['HTTP_CF_IPCOUNTRY'] ?? '')));
+        if (in_array($cfCountry, ['US', 'CA'], true)) {
+            $cfCode = strtoupper(trim((string) ($_SERVER['HTTP_CF_REGION_CODE'] ?? '')));
+            if ($cfCode !== '' && isset(adsGeoRegionsFlat()[$cfCountry . '-' . $cfCode])) {
+                $region = $cfCountry . '-' . $cfCode;
+                return $region;
+            }
+            $cfName = trim((string) ($_SERVER['HTTP_CF_REGION'] ?? ''));
+            $mapped = $cfName !== '' ? adsGeoCodeFromName($cfCountry, $cfName) : null;
+            $region = $mapped ?? $cfCountry;
+            return $region;
+        }
+    }
+
+    if ($mode === 'cloudflare') {
+        return null;
+    }
+
+    if ($mode !== 'auto' && $mode !== 'ipwhois') {
+        return null;
+    }
+
+    $ip = trim((string) ($_SERVER['REMOTE_ADDR'] ?? ''));
+    if ($ip === '' || filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
+        return null;
+    }
+
+    $cacheFile = '';
+    $cacheDir = (string) ADS_GEO_CACHE_DIR;
+    if ($cacheDir !== '') {
+        if (!is_dir($cacheDir)) {
+            @mkdir($cacheDir, 0755, true);
+        }
+        $cacheFile = rtrim($cacheDir, '/\\') . DIRECTORY_SEPARATOR . 'geo-' . sha1($ip) . '.json';
+        if (is_file($cacheFile)) {
+            $cached = json_decode((string) @file_get_contents($cacheFile), true);
+            if (is_array($cached) && (int) ($cached['ts'] ?? 0) + ADS_GEO_CACHE_SECONDS > time()) {
+                $region = isset($cached['code']) && is_string($cached['code']) ? $cached['code'] : null;
+                return $region;
+            }
+        }
+    }
+
+    $data = null;
+    $url = 'https://ipwho.is/' . rawurlencode($ip);
+    try {
+        if (function_exists('curl_init')) {
+            $ch = curl_init($url);
+            curl_setopt_array($ch, [
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_TIMEOUT        => 3,
+                CURLOPT_CONNECTTIMEOUT => 2,
+                CURLOPT_FOLLOWLOCATION => false,
+                CURLOPT_USERAGENT      => 'FM-CMS-AdServer/1.0',
+            ]);
+            $raw = curl_exec($ch);
+            $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            curl_close($ch);
+            if (is_string($raw) && $status === 200) {
+                $data = json_decode($raw, true);
+            }
+        } else {
+            $ctx = stream_context_create(['http' => ['timeout' => 3, 'header' => "User-Agent: FM-CMS-AdServer/1.0\r\n"]]);
+            $raw = @file_get_contents($url, false, $ctx);
+            if (is_string($raw)) {
+                $data = json_decode($raw, true);
+            }
+        }
+    } catch (Throwable $e) {
+        $data = null;
+    }
+
+    $code = null;
+    if (is_array($data) && !empty($data['success'])) {
+        $country = strtoupper(trim((string) ($data['country_code'] ?? '')));
+        if (in_array($country, ['US', 'CA'], true)) {
+            $rc = strtoupper(trim((string) ($data['region_code'] ?? '')));
+            $candidate = $country . '-' . $rc;
+            if ($rc !== '' && isset(adsGeoRegionsFlat()[$candidate])) {
+                $code = $candidate;
+            } else {
+                $code = adsGeoCodeFromName($country, (string) ($data['region'] ?? '')) ?? $country;
+            }
+        }
+    }
+
+    if ($cacheFile !== '') {
+        @file_put_contents($cacheFile, json_encode(['code' => $code, 'ts' => time()]), LOCK_EX);
+    }
+    $region = $code;
+    return $region;
+}
+/**
+ * True when the visitor looks like a bot or crawler, or has no user agent.
+ */
+function adsIsBot(): bool
+{
+    $ua = trim((string) ($_SERVER['HTTP_USER_AGENT'] ?? ''));
+    if ($ua === '') {
+        return true;
+    }
+    return preg_match(ADS_BOT_UA_PATTERN, $ua) === 1;
+}
+
+/**
+ * Per-visitor daily impression cap for one ad (session based).
+ */
+function adsVisitorImpressionAllowed(int $adId): bool
+{
+    if (session_status() !== PHP_SESSION_ACTIVE) {
+        @session_start();
+    }
+    $day = date('Y-m-d');
+    if (($_SESSION['fmads_ad_view_day'] ?? '') !== $day) {
+        $_SESSION['fmads_ad_view_day'] = $day;
+        $_SESSION['fmads_ad_views'] = [];
+    }
+    $key = (string) $adId;
+    $count = (int) ($_SESSION['fmads_ad_views'][$key] ?? 0);
+    if ($count >= ADS_VISITOR_DAILY_IMPRESSION_LIMIT) {
+        return false;
+    }
+    $_SESSION['fmads_ad_views'][$key] = $count + 1;
+    return true;
+}
+
+/**
+ * Per-visitor daily click cap across all ads (session based).
+ */
+function adsVisitorClickAllowed(): bool
+{
+    if (session_status() !== PHP_SESSION_ACTIVE) {
+        @session_start();
+    }
+    $day = date('Y-m-d');
+    if (($_SESSION['fmads_click_day'] ?? '') !== $day) {
+        $_SESSION['fmads_click_day'] = $day;
+        $_SESSION['fmads_click_count'] = 0;
+    }
+    if ((int) ($_SESSION['fmads_click_count'] ?? 0) >= ADS_VISITOR_DAILY_CLICK_LIMIT) {
+        return false;
+    }
+    $_SESSION['fmads_click_count'] = (int) ($_SESSION['fmads_click_count'] ?? 0) + 1;
+    return true;
+}
+
+/**
+ * Email the site admin(s) about a new advertiser account or a new ad for review.
+ */
+function adsNotifyAdmin(string $subject, string $bodyHtml): void
+{
+    $recipients = [];
+    foreach (preg_split('/[,;\s]+/', (string) ADS_ADMIN_EMAIL) ?: [] as $email) {
+        $email = trim($email);
+        if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $recipients[$email] = true;
+        }
+    }
+    if ($recipients === []) {
+        try {
+            global $pdo;
+            if ($pdo instanceof PDO) {
+                $stmt = $pdo->query("SELECT email FROM users WHERE role = 'admin' AND status = 'active'");
+                foreach ($stmt->fetchAll() as $row) {
+                    $email = trim((string) ($row['email'] ?? ''));
+                    if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                        $recipients[$email] = true;
+                    }
+                }
+            }
+        } catch (Throwable $e) {
+            error_log('Admin notice lookup failed: ' . $e->getMessage());
+        }
+    }
+    foreach (array_keys($recipients) as $email) {
+        try {
+            adsSendAlertEmail($email, $subject, $bodyHtml);
+        } catch (Throwable $e) {
+            error_log('Admin notice failed: ' . $e->getMessage());
+        }
+    }
+}
+
 function adsRecordAdEvent(PDO $pdo, int $adId, string $eventType): void
 {
     $columns = ['impression' => 'impressions', 'click' => 'clicks'];

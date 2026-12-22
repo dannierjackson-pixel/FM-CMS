@@ -43,9 +43,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['file'])) {
                 $dest = $uploadDir . '/' . $safeName;
                 $altText = trim((string) ($_POST['alt_text'] ?? ''));
 
-                if (move_uploaded_file($file['tmp_name'], $dest)) {
+                if (cms_store_uploaded_image($file['tmp_name'], $dest, $mime)) {
+                    $storedSize = (int) (filesize($dest) ?: $file['size']);
                     $stmt = $db->prepare('INSERT INTO media (filename, original_name, mime_type, size, alt_text) VALUES (?,?,?,?,?)');
-                    $stmt->execute([$safeName, $file['name'], $mime, $file['size'], $altText]);
+                    $stmt->execute([$safeName, $file['name'], $mime, $storedSize, $altText]);
                     set_flash('success', 'File uploaded: ' . $safeName);
                 } else {
                     set_flash('error', 'Failed to move uploaded file.');

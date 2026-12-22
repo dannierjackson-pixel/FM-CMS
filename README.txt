@@ -113,6 +113,50 @@ messages through a real mail server. Without an SMTP host, the CMS uses PHP
 mail(). Ad server alert emails use ADS_SMTP_HOST, ADS_SMTP_PORT,
 ADS_SMTP_SECURE, ADS_SMTP_USER and ADS_SMTP_PASS in ads-config.local.php.
 
+POSTS BY MONTH, FEED, AND RELATED POSTS
+---------------------------------------
+- /archive lists only months that hold published posts, grouped by year.
+- /archive/YYYY-MM lists that month's posts, 20 per page, with page links.
+- /feed (or /feed.xml) is the RSS feed for the newest published posts.
+- Each post shows a Related Posts list (same category first).
+- Content images get loading="lazy" when they do not set it.
+- Uploaded images are shrunk to 1600 px on the long side and re-compressed
+  (JPEG and WebP quality 82, PNG level 7). GIF files stay as uploaded.
+- sitemap.xml includes published content, categories, month archive pages,
+  /contact, and /feed.
+
+CONTACT FORM LOG AND COPY
+-------------------------
+Each contact message is saved in the site database first, then sent to the
+contact email. The visitor gets a short copy of the message. Admin > Messages
+shows the saved messages, including ones where email sending failed.
+
+LOCAL MAIL SECRET
+-----------------
+The SMTP password is not stored in the database or in backups. Keep it in
+includes/mail-config.local.php (ignored by git). Copy
+includes/mail-config.sample.php and set the real password there.
+AD TARGETING (US AND CANADA)
+----------------------------
+Ads can target whole countries (US, CA), US states, or Canadian provinces.
+Leave the target list empty to show the ad everywhere.
+
+Geo targeting is OFF by default (ADS_GEO_LOOKUP=none). When it is off, no
+headers or lookups are used and targeted ads do not show to anyone.
+
+Enable it in ads-config.php or with the FM_ADS_GEO_LOOKUP environment variable:
+- cloudflare: use the free Cloudflare headers CF-IPCountry and CF-Region-Code.
+  No visitor IP goes to a third party, but the site must run behind Cloudflare.
+  Also turn on ADS_BEHIND_CLOUDFLARE (FM_ADS_BEHIND_CLOUDFLARE=1).
+- ipwhois: use the free ipwho.is API (no key, 1000 lookups a day per server
+  IP, one-day cache). Privacy trade-off: the visitor IP is sent to ipwho.is.
+- auto: Cloudflare headers when ADS_BEHIND_CLOUDFLARE is on, else ipwho.is.
+
+The Cloudflare headers are ignored unless ADS_BEHIND_CLOUDFLARE is on (it is
+off by default). Otherwise a visitor could fake the CF-IPCountry or
+CF-Region-Code header and see ads for another state.
+
+Run ad-system/update-adserver.sql once to add the target_states column.
 CREDITS
 -------
 Created for Family Market by Dannie Jackson (Kentucky).

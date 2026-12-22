@@ -49,6 +49,7 @@ function render_header(string $pageTitle = '', array $meta = []): void {
     <?php if ($ogImg): ?><meta name="twitter:image" content="<?= e($ogImg) ?>"><?php endif; ?>
 
     <link rel="stylesheet" href="<?= e(url('assets/css/styles.css')) ?>">
+    <link rel="alternate" type="application/rss+xml" title="<?= e($siteName) ?> RSS Feed" href="<?= e(absolute_url('feed')) ?>">
     <script src="<?= e(url('ad-system/ad-slot.js')) ?>" defer></script>
     <script src="<?= e(url('assets/js/video-overlay.js')) ?>" defer></script>
     <style>:root { <?= $cssVars ?> }</style>

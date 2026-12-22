@@ -1,8 +1,8 @@
 <?php
 /**
  * Family Market CMS - Contact form with honeypot spam trap
- * Sends the message to the email address set in Admin > Settings.
- * Developer Dannie R Jackson Copyright 2026
+ * Saves each message to the admin log, sends it to the owner, and sends the
+ * visitor a short copy. Developer Dannie R Jackson Copyright 2026
  * All Rights Reserved.
  */
 
@@ -48,6 +48,8 @@ $errors = [];
 $sent = false;
 $spamNotice = false;
 
+ensure_contact_messages_table();
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $name = trim((string) ($_POST['name'] ?? ''));
     $email = trim((string) ($_POST['email'] ?? ''));
@@ -80,27 +82,45 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         if (!$errors) {
-            $to = trim((string) get_setting('contact_email', ''));
-            if ($to === '' || !filter_var($to, FILTER_VALIDATE_EMAIL)) {
-                $errors[] = 'The contact form is not set up yet. Please try again later.';
-            } else {
-                $safe = static fn(string $v): string => htmlspecialchars($v, ENT_QUOTES, 'UTF-8');
-                $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
+            $safe = static fn(string $v): string => htmlspecialchars($v, ENT_QUOTES, 'UTF-8');
+            $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
+            $ownerTo = trim((string) get_setting('contact_email', ''));
+
+            // Save the message first, so the owner can read it even if email fails.
+            $db = get_db();
+            $ins = $db->prepare('INSERT INTO contact_messages (name, email, subject, message, ip, email_sent) VALUES (?,?,?,?,?,0)');
+            $ins->execute([$name, $email, $subject, $message, $ip]);
+            $messageId = (int) $db->lastInsertId();
+
+            $sentOk = false;
+            if ($ownerTo !== '' && filter_var($ownerTo, FILTER_VALIDATE_EMAIL)) {
                 $html = '<p><strong>Name:</strong> ' . $safe($name) . '</p>'
                     . '<p><strong>Email:</strong> ' . $safe($email) . '</p>'
                     . '<p><strong>Subject:</strong> ' . $safe($subject) . '</p>'
                     . '<p><strong>Message:</strong><br>' . nl2br($safe($message)) . '</p>'
                     . '<hr><p style="color:#777;font-size:12px;">Sent from the contact form on '
                     . $safe(absolute_url('contact')) . ' · IP ' . $safe($ip) . '</p>';
+                $sentOk = cms_send_mail($ownerTo, 'Contact form: ' . $subject, $html, $email);
+            }
 
-                if (cms_send_mail($to, 'Contact form: ' . $subject, $html, $email)) {
-                    $sent = true;
-                    $name = $email = $subject = $message = '';
-                    $_SESSION['contact_csrf'] = bin2hex(random_bytes(32));
-                    $_SESSION['contact_started'] = time();
-                } else {
-                    $errors[] = 'Sorry, the message could not be sent. Please try again later.';
-                }
+            $db->prepare('UPDATE contact_messages SET email_sent = ? WHERE id = ?')
+               ->execute([$sentOk ? 1 : 0, $messageId]);
+
+            if ($sentOk) {
+                // Send the visitor a short copy. A copy failure does not block the message.
+                $copyHtml = '<p>Thank you for contacting ' . $safe((string) get_setting('site_name', 'our site')) . '.</p>'
+                    . '<p>Here is a copy of your message:</p>'
+                    . '<p><strong>Subject:</strong> ' . $safe($subject) . '</p>'
+                    . '<p>' . nl2br($safe($message)) . '</p>'
+                    . '<p style="color:#777;font-size:12px;">We will reply to this email address.</p>';
+                cms_send_mail($email, 'Copy of your message: ' . $subject, $copyHtml, $ownerTo);
+
+                $sent = true;
+                $name = $email = $subject = $message = '';
+                $_SESSION['contact_csrf'] = bin2hex(random_bytes(32));
+                $_SESSION['contact_started'] = time();
+            } else {
+                $errors[] = 'Sorry, the message could not be sent right now. The site owner can still read it.';
             }
         }
     }

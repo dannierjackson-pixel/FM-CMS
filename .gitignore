@@ -17,3 +17,6 @@
 
 # Local ad server secrets
 /ad-system/ads-config.local.php
+
+# Local mail secret (SMTP password)
+/includes/mail-config.local.php

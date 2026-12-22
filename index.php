@@ -92,6 +92,20 @@ render_header($pageTitle, $meta);
                     <?= render_content((string) $body) /* trusted admin content + ad shortcode */ ?>
                 </div>
                 <?php
+                if (($content['type'] ?? '') === 'post'):
+                    $relatedPosts = get_related_posts((int) $content['id'], 4);
+                    if ($relatedPosts):
+                ?>
+                <div class="related-posts" style="margin:28px 0 20px;">
+                    <h2 style="font-size:1.25rem; margin-bottom:12px;">Related Posts</h2>
+                    <ul style="list-style:none; padding:0;">
+                        <?php foreach ($relatedPosts as $rp): ?>
+                            <li style="margin-bottom:8px;"><a href="<?= e(url($rp['slug'])) ?>"><?= e($rp['title']) ?></a></li>
+                        <?php endforeach; ?>
+                    </ul>
+                </div>
+                <?php endif; endif; ?>
+                <?php
                 $shareSlug = (string) ($content['slug'] ?? '');
                 $isListingPage = in_array($shareSlug, ['recent', 'categories'], true)
                     || stripos((string) $body, '[recent-posts]') !== false

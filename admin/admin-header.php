@@ -65,6 +65,7 @@ $current = basename($_SERVER['PHP_SELF']);
 <nav class="admin-nav">
     <a href="<?= e(url('admin/')) ?>" class="<?= $current === 'index.php' ? 'active' : '' ?>">Dashboard</a>
     <a href="<?= e(url('admin/pages.php')) ?>" class="<?= $current === 'pages.php' || $current === 'edit-page.php' ? 'active' : '' ?>">Pages & Posts</a>
+    <a href="<?= e(url('admin/messages.php')) ?>" class="<?= $current === 'messages.php' ? 'active' : '' ?>">Messages</a>
     <a href="<?= e(url('admin/categories.php')) ?>" class="<?= $current === 'categories.php' ? 'active' : '' ?>">Categories</a>
     <a href="<?= e(url('admin/media.php')) ?>" class="<?= $current === 'media.php' ? 'active' : '' ?>">Media</a>
     <a href="<?= e(url('admin/menu.php')) ?>" class="<?= $current === 'menu.php' ? 'active' : '' ?>">Menu</a>

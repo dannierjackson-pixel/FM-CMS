@@ -32,11 +32,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
-    // Keep the saved SMTP password when the field is left blank.
-    if (isset($_POST['smtp_pass']) && trim((string) $_POST['smtp_pass']) !== '') {
-        set_setting('smtp_pass', trim((string) $_POST['smtp_pass']));
-    }
-
     // Checkboxes
     set_setting('ad_top_enabled', isset($_POST['ad_top_enabled']) ? '1' : '0');
     set_setting('ad_sidebar_enabled', isset($_POST['ad_sidebar_enabled']) ? '1' : '0');
@@ -213,8 +208,7 @@ require __DIR__ . '/admin-header.php';
         <label for="smtp_user">SMTP user name</label>
         <input type="text" id="smtp_user" name="smtp_user" value="<?= e(get_setting('smtp_user')) ?>" autocomplete="off">
 
-        <label for="smtp_pass">SMTP password</label>
-        <input type="password" id="smtp_pass" name="smtp_pass" value="" autocomplete="new-password" placeholder="<?= get_setting('smtp_pass') !== '' ? 'Saved – leave blank to keep it' : '' ?>">
+        <p class="help" style="margin-top:8px;">The SMTP password is kept outside the database in <code>includes/mail-config.local.php</code> (ignored by git, not in backups). See README.txt for the file format.</p>
     </div>
     <div class="actions">
         <button type="submit" class="btn">Save Settings</button>

@@ -13,6 +13,7 @@
 
     <footer>
         <p>&copy; 2026 FM CMS All Rights Reserved</p>
+        <p class="footer-links"><a href="terms.php">Terms of Service</a> &middot; <a href="privacy.php">Privacy Policy</a></p>
     </footer>
 </body>
 </html>

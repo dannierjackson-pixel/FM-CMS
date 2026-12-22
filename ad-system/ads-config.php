@@ -112,3 +112,52 @@ define('ADS_SMTP_PASS', getenv('FM_ADS_SMTP_PASS') ?: '');
  * Command-line runs need no key. Leave blank to block browser runs.
  */
 define('ADS_CRON_KEY', getenv('FM_ADS_CRON_KEY') ?: '');
+
+/**
+ * Bots and crawlers that must not count as ad impressions or clicks.
+ */
+define('ADS_BOT_UA_PATTERN', '/bot|crawl|spider|slurp|bingpreview|facebookexternalhit|ia_archiver|archive\.org|curl|wget|python|php|go-http-client|httpclient|headless|lighthouse|pagespeed|monitor|uptime|validator/i');
+
+/**
+ * Maximum tracked impressions per visitor per ad per day.
+ * Extra views still show the ad, but are not counted or billed.
+ */
+define('ADS_VISITOR_DAILY_IMPRESSION_LIMIT', max(1, (int) (getenv('FM_ADS_VISITOR_DAILY_IMPRESSION_LIMIT') ?: 10)));
+
+/**
+ * Maximum tracked clicks per visitor per day across all ads.
+ * Extra clicks still redirect to the destination.
+ */
+define('ADS_VISITOR_DAILY_CLICK_LIMIT', max(1, (int) (getenv('FM_ADS_VISITOR_DAILY_CLICK_LIMIT') ?: 10)));
+
+/**
+ * Admin email for new account and new ad notices.
+ * Leave blank to email every active admin account in the database.
+ */
+define('ADS_ADMIN_EMAIL', getenv('FM_ADS_ADMIN_EMAIL') ?: '');
+
+/**
+ * Set to true only when this site runs behind Cloudflare.
+ * When false, the CF-IPCountry and CF-Region-Code headers are ignored, so a
+ * visitor cannot fake their state. In 'auto' mode the lookup then uses ipwho.is.
+ * Set FM_ADS_BEHIND_CLOUDFLARE=1 in ads-config.local.php or the environment.
+ */
+define('ADS_BEHIND_CLOUDFLARE', filter_var((string) (getenv('FM_ADS_BEHIND_CLOUDFLARE') ?: '0'), FILTER_VALIDATE_BOOLEAN));
+
+/**
+ * Geo IP source for US/Canada state and province targeting.
+ * Default is 'none' (geo targeting off). Targeted ads do not show when off.
+ *   'none'       Off. No headers and no third-party lookup. Targeted ads never show.
+ *   'cloudflare' Cloudflare headers only (free plan: CF-IPCountry, CF-Region-Code).
+ *                No visitor IP goes to a third party. Requires the site to run
+ *                behind Cloudflare and ADS_BEHIND_CLOUDFLARE to be true.
+ *   'ipwhois'    Free ipwho.is API (no key, up to 1000 lookups a day per server
+ *                IP). The visitor IP is sent to ipwho.is. Each IP is cached one day.
+ *   'auto'       Cloudflare headers only when ADS_BEHIND_CLOUDFLARE is true,
+ *                otherwise ipwho.is.
+ * Privacy trade-off: ipwhois and auto (without Cloudflare) send the visitor IP
+ * to a third party. Use 'none' or 'cloudflare' if you do not want that.
+ */
+define('ADS_GEO_LOOKUP', strtolower(trim((string) (getenv('FM_ADS_GEO_LOOKUP') ?: 'none'))));
+define('ADS_GEO_CACHE_DIR', sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'fmcms-geo-cache');
+define('ADS_GEO_CACHE_SECONDS', 86400);

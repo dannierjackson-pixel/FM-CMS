@@ -15,6 +15,9 @@ RewriteRule ^ - [L]
 # Search results: /search
 RewriteRule ^search/?$ search.php [QSA,L]
 
+# RSS feed: /feed and /feed.xml
+RewriteRule ^feed(?:\.xml)?/?$ feed.php [L]
+
 # XML sitemap: /sitemap.xml
 RewriteRule ^sitemap\.xml$ sitemap.php [L]
 

@@ -7,6 +7,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/lib.php';
 
 $error = '';
 $displayName = '';
@@ -58,6 +59,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             session_regenerate_id(true);
             $_SESSION['user_id'] = (int) $pdo->lastInsertId();
             unset($_SESSION['csrf']);
+
+            try {
+                adsNotifyAdmin('New advertiser account', '<p>A new advertiser account was created.</p>'
+                    . '<p><b>Name:</b> ' . h($displayName) . '<br>'
+                    . '<b>Email:</b> ' . h($email) . '<br>'
+                    . '<b>Website:</b> ' . h($websiteUrl !== '' ? $websiteUrl : 'not set') . '<br>'
+                    . '<b>IP:</b> ' . h((string) $registrationIp) . '</p>');
+            } catch (Throwable $e) {
+                error_log('New account notice failed: ' . $e->getMessage());
+            }
 
             header('Location: dashboard.php');
             exit;
@@ -116,6 +127,8 @@ require __DIR__ . '/header.php';
             <input type="password" name="confirm_password" required minlength="12"
                    autocomplete="new-password">
         </label>
+
+        <p class="note">By creating an account you agree to the <a href="terms.php" target="_blank" rel="noopener">Terms of Service</a> and the <a href="privacy.php" target="_blank" rel="noopener">Privacy Policy</a>.</p>
 
         <button type="submit">Create account</button>
     </form>

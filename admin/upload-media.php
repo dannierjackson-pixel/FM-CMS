@@ -76,7 +76,7 @@ if (!is_dir($uploadDir) && !mkdir($uploadDir, 0755, true)) {
 $safeName = bin2hex(random_bytes(8)) . '.' . $allowed[$mime];
 $dest = $uploadDir . '/' . $safeName;
 
-if (!move_uploaded_file($file['tmp_name'], $dest)) {
+if (!cms_store_uploaded_image($file['tmp_name'], $dest, $mime)) {
     http_response_code(500);
     echo json_encode(['error' => 'Could not save the uploaded file.']);
     exit;
@@ -85,8 +85,9 @@ if (!move_uploaded_file($file['tmp_name'], $dest)) {
 $db = get_db();
 ensure_media_alt_column();
 $altText = trim((string) ($_POST['alt_text'] ?? ''));
+$storedSize = (int) (filesize($dest) ?: ($file['size'] ?? 0));
 $stmt = $db->prepare('INSERT INTO media (filename, original_name, mime_type, size, alt_text) VALUES (?,?,?,?,?)');
-$stmt->execute([$safeName, (string) ($file['name'] ?? $safeName), $mime, (int) ($file['size'] ?? 0), $altText]);
+$stmt->execute([$safeName, (string) ($file['name'] ?? $safeName), $mime, $storedSize, $altText]);
 
 echo json_encode([
     'url'      => rtrim(UPLOADS_URL, '/') . '/' . $safeName,

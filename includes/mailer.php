@@ -7,6 +7,11 @@
  * All Rights Reserved.
  */
 
+// Local mail secret (not tracked by git): putenv('FM_CMS_SMTP_PASS=...');
+if (is_file(__DIR__ . '/mail-config.local.php')) {
+    require __DIR__ . '/mail-config.local.php';
+}
+
 /**
  * Read one SMTP reply (handles multi-line replies). Returns [code, lines].
  */
@@ -162,7 +167,7 @@ function cms_send_mail(string $to, string $subject, string $html, string $replyT
             'port'       => (int) get_setting('smtp_port', 587),
             'secure'     => (string) get_setting('smtp_secure', 'tls'),
             'user'       => (string) get_setting('smtp_user', ''),
-            'pass'       => (string) get_setting('smtp_pass', ''),
+            'pass'       => getenv('FM_CMS_SMTP_PASS') !== false ? (string) getenv('FM_CMS_SMTP_PASS') : (string) get_setting('smtp_pass', ''),
             'from_email' => $from,
             'from_name'  => $fromName,
         ], $to, $subject, $doc, $replyTo);

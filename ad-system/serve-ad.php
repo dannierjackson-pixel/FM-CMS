@@ -34,7 +34,7 @@ $today     = date('Y-m-d');
 $stmt = $pdo->prepare(
     "SELECT a.id, a.owner_user_id, a.ad_type, a.image_path, a.video_path,
             a.duration_seconds, a.alt_text,
-            a.daily_budget_cents, a.total_budget_cents,
+            a.daily_budget_cents, a.total_budget_cents, a.target_states,
             (SELECT COUNT(*) FROM ad_events AS e
               WHERE e.ad_id = a.id AND e.event_type = 'impression') AS impression_count,
             COALESCE((SELECT SUM(w.amount_cents) FROM wallet_transactions AS w
@@ -54,6 +54,8 @@ $stmt->execute(['zone' => $zone, 'today' => $today, 'today2' => $today]);
 $rows = $stmt->fetchAll();
 
 $eligible = [];
+$visitorRegion = null;
+$geoChecked = false;
 foreach ($rows as $row) {
     $adType = (string) ($row['ad_type'] ?? 'image');
     if ($isVideoZone) {
@@ -68,6 +70,18 @@ foreach ($rows as $row) {
 
     $rates = adsAdRates($pricing, $adType);
     $hasPrices = ($rates['cpm_cents'] > 0 || $rates['cpc_cents'] > 0);
+
+    // State and province targeting. Ads with no target show everywhere.
+    $targetStates = trim((string) ($row['target_states'] ?? ''));
+    if ($targetStates !== '') {
+        if (!$geoChecked) {
+            $visitorRegion = adsVisitorRegion();
+            $geoChecked = true;
+        }
+        if (!adsAdMatchesRegion($targetStates, $visitorRegion)) {
+            continue;
+        }
+    }
 
     // Stop serving when the daily or total budget is reached.
     $dailyBudget = max(0, (int) ($row['daily_budget_cents'] ?? 0));
@@ -121,15 +135,22 @@ $adType = (string) $ad['ad_type'];
 $rates = $ad['rates'];
 $cpmCents = (int) $rates['cpm_cents'];
 
-try {
-    adsRecordAdEvent($pdo, (int) $ad['id'], 'impression');
-} catch (Throwable $e) {
-    error_log('Ad impression tracking failed: ' . $e->getMessage());
-    // Still show the ad; tracking failure should not blank the slot.
+// Bots are filtered out. Each visitor also has a daily impression cap per ad.
+// Extra views still show the ad, but they are not counted or billed.
+$countImpression = !adsIsBot() && adsVisitorImpressionAllowed((int) $ad['id']);
+
+if ($countImpression) {
+    try {
+        adsRecordAdEvent($pdo, (int) $ad['id'], 'impression');
+    } catch (Throwable $e) {
+        error_log('Ad impression tracking failed: ' . $e->getMessage());
+        $countImpression = false;
+        // Still show the ad; tracking failure should not blank the slot.
+    }
 }
 
 // Charge the price of 1,000 impressions once that many billed views are reached.
-if ($cpmCents > 0) {
+if ($countImpression && $cpmCents > 0) {
     $billable = (int) $ad['impression_count'] + 1 - $freeLimit;
 
     if ($billable > 0 && $billable % 1000 === 0) {

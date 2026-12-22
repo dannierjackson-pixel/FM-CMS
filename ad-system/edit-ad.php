@@ -22,7 +22,7 @@ if (!$adId || $adId < 1) {
 $stmt = $pdo->prepare(
     'SELECT id, owner_user_id, zone, name, ad_type, destination_url,
             image_path, video_path, duration_seconds, alt_text, status,
-            daily_budget_cents, total_budget_cents, expires_at, pause_reason
+            daily_budget_cents, total_budget_cents, expires_at, target_states, pause_reason
      FROM ads
      WHERE id = :id
      LIMIT 1'
@@ -73,6 +73,7 @@ $altText        = (string) $ad['alt_text'];
 $dailyBudgetText = (int) $ad['daily_budget_cents'] > 0 ? dollarsFromCents((int) $ad['daily_budget_cents']) : '';
 $totalBudgetText = (int) $ad['total_budget_cents'] > 0 ? dollarsFromCents((int) $ad['total_budget_cents']) : '';
 $expiresText = !empty($ad['expires_at']) ? substr((string) $ad['expires_at'], 0, 10) : '';
+$targetStates = (string) ($ad['target_states'] ?? '');
 $hasCurrentImage = ($oldType === 'image' && $oldImage !== '');
 $hasCurrentVideo = ($oldType === 'video' && $oldVideo !== '');
 
@@ -88,6 +89,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $dailyBudgetCents = adsBudgetToCents($dailyBudgetText);
     $totalBudgetCents = adsBudgetToCents($totalBudgetText);
     $expiresAt = adsExpiresDateToDb($expiresText);
+    $targetStates = adsGeoFormatTargets($_POST['target_states'] ?? []);
 
     $imageFile  = $_FILES['image'] ?? [];
     $imageSent  = ((int) ($imageFile['error'] ?? UPLOAD_ERR_NO_FILE)) !== UPLOAD_ERR_NO_FILE;
@@ -170,6 +172,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                      daily_budget_cents = :daily_budget,
                      total_budget_cents = :total_budget,
                      expires_at = :expires_at,
+                     target_states = :target_states,
                      pause_reason = '',
                      status = 'pending'
                  WHERE id = :id AND owner_user_id = :owner"
@@ -186,6 +189,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'daily_budget'     => $dailyBudgetCents,
                 'total_budget'     => $totalBudgetCents,
                 'expires_at'       => $expiresAt === '' ? null : $expiresAt,
+                'target_states'    => $targetStates,
                 'id'               => $adId,
                 'owner'            => (int) $user['id'],
             ]);
@@ -324,6 +328,8 @@ require __DIR__ . '/header.php';
         <input id="expires_at" type="date" name="expires_at" min="<?= date('Y-m-d') ?>"
                value="<?= h($expiresText) ?>">
         <p class="note">The ad pauses after this date. Leave it blank for no end date.</p>
+
+        <?= adsGeoSelectForm($targetStates) ?>
 
         <button type="submit">Save changes and send for review</button>
     </form>

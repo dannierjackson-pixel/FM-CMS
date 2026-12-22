@@ -46,6 +46,7 @@ CREATE TABLE IF NOT EXISTS ads (
     daily_budget_cents BIGINT UNSIGNED NOT NULL DEFAULT 0,
     total_budget_cents BIGINT UNSIGNED NOT NULL DEFAULT 0,
     expires_at        DATE            NULL DEFAULT NULL,
+    target_states     VARCHAR(255)    NOT NULL DEFAULT '',
     alt_text          VARCHAR(255)    NOT NULL DEFAULT '',
     status            ENUM('pending', 'active', 'paused', 'rejected')
                                       NOT NULL DEFAULT 'pending',

@@ -1,6 +1,7 @@
 <?php
 /**
  * Family Market CMS - XML sitemap
+ * Includes published pages, posts, categories, the month archive, and the feed.
  * Developer Dannie R Jackson Copyright 2026
  * All Rights Reserved.
  */
@@ -29,6 +30,26 @@ foreach (get_all_categories() as $cat) {
         ];
     }
 }
+
+// Month archive pages (only months that hold published posts).
+$months = get_post_months();
+if ($months) {
+    $urls[] = ['loc' => absolute_url('archive'), 'lastmod' => null];
+    $lastModStmt = $db->prepare('SELECT MAX(updated_at) FROM content
+                                 WHERE type = "post" AND status = "published"
+                                   AND strftime("%Y-%m", created_at) = ?');
+    foreach ($months as $row) {
+        $lastModStmt->execute([$row['month']]);
+        $lastmod = $lastModStmt->fetchColumn();
+        $urls[] = [
+            'loc'     => absolute_url('archive/' . $row['month']),
+            'lastmod' => $lastmod ?: null,
+        ];
+    }
+}
+
+$urls[] = ['loc' => absolute_url('contact'), 'lastmod' => null];
+$urls[] = ['loc' => absolute_url('feed'), 'lastmod' => null];
 
 function sitemap_escape(string $value): string {
     return htmlspecialchars($value, ENT_QUOTES | ENT_XML1, 'UTF-8');

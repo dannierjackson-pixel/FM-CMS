@@ -30,6 +30,7 @@ ALTER TABLE `ads`
   ADD COLUMN IF NOT EXISTS `daily_budget_cents` BIGINT UNSIGNED NOT NULL DEFAULT 0 AFTER `duration_seconds`,
   ADD COLUMN IF NOT EXISTS `total_budget_cents` BIGINT UNSIGNED NOT NULL DEFAULT 0 AFTER `daily_budget_cents`,
   ADD COLUMN IF NOT EXISTS `expires_at` DATE NULL DEFAULT NULL AFTER `total_budget_cents`,
+  ADD COLUMN IF NOT EXISTS `target_states` VARCHAR(255) NOT NULL DEFAULT '' AFTER `expires_at`,
   ADD COLUMN IF NOT EXISTS `pause_reason` VARCHAR(32) NOT NULL DEFAULT '' AFTER `status`;
 
 -- ---------------------------------------------------------------------------

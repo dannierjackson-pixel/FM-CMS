@@ -1,8 +1,8 @@
 <?php
 /**
  * Family Market CMS - Posts by month archive
- * Lists only the months that hold published posts. A chosen month shows its posts.
- * Developer Dannie R Jackson Copyright 2026
+ * Lists only the months that hold published posts. A chosen month shows its posts
+ * with pagination. Developer Dannie R Jackson Copyright 2026
  * All Rights Reserved.
  */
 
@@ -16,10 +16,14 @@ require_once __DIR__ . '/includes/config.php';
 require_once __DIR__ . '/includes/functions.php';
 require_once __DIR__ . '/includes/template.php';
 
+$perPage = 20;
 $month = trim((string) ($_GET['month'] ?? ''));
+$page = max(1, (int) ($_GET['page'] ?? 1));
 $months = get_post_months();
 $posts = [];
 $currentLabel = '';
+$totalPosts = 0;
+$totalPages = 1;
 
 if ($month !== '') {
     $valid = preg_match('/^(\d{4})-(\d{2})$/', $month, $m) === 1
@@ -28,7 +32,10 @@ if ($month !== '') {
         $ts = strtotime($month . '-01 00:00:00');
         if ($ts !== false) {
             $currentLabel = date('F Y', $ts);
-            $posts = get_posts_by_month($month);
+            $totalPosts = count_posts_by_month($month);
+            $totalPages = max(1, (int) ceil($totalPosts / $perPage));
+            $page = min($page, $totalPages);
+            $posts = get_posts_by_month($month, $perPage, ($page - 1) * $perPage);
         } else {
             $month = '';
         }
@@ -42,7 +49,7 @@ if ($month !== '') {
     $meta = [
         'title'       => 'Posts from ' . $currentLabel . ' – ' . get_setting('site_name'),
         'description' => 'Published posts from ' . $currentLabel . '.',
-        'canonical'   => absolute_url('archive/' . $month),
+        'canonical'   => absolute_url('archive/' . $month . ($page > 1 ? '?page=' . $page : '')),
     ];
 } else {
     $pageTitle = 'Posts by Month';
@@ -77,11 +84,25 @@ render_header($pageTitle, $meta);
                         </article>
                     <?php endforeach; ?>
                 </div>
+
+                <?php if ($totalPages > 1): ?>
+                    <nav class="pagination" aria-label="Post pages" style="display:flex; gap:12px; flex-wrap:wrap; align-items:center; margin:20px 0;">
+                        <?php if ($page > 1): ?>
+                            <a href="<?= e(url('archive/' . $month) . ($page - 1 > 1 ? '?page=' . ($page - 1) : '')) ?>">&larr; Newer</a>
+                        <?php endif; ?>
+                        <span>Page <?= (int) $page ?> of <?= (int) $totalPages ?></span>
+                        <?php if ($page < $totalPages): ?>
+                            <a href="<?= e(url('archive/' . $month) . '?page=' . ($page + 1)) ?>">Older &rarr;</a>
+                        <?php endif; ?>
+                    </nav>
+                <?php endif; ?>
             <?php endif; ?>
         <?php else: ?>
             <h1>Posts by Month</h1>
             <p style="margin:8px 0 24px;">
                 <a href="<?= e(url('recent')) ?>">&larr; Recent Posts</a>
+                &nbsp;·&nbsp;
+                <a href="<?= e(url('feed')) ?>">RSS feed</a>
             </p>
 
             <?php if (empty($months)): ?>
