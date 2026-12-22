@@ -1,0 +1,246 @@
+<?php
+/**
+ * Family Market CMS - Helper functions
+ * Developer Dannie R Jackson Copyright 2026
+ * All Rights Reserved.
+ */
+
+require_once __DIR__ . '/db.php';
+
+/**
+ * Get a single setting value
+ */
+function get_setting(string $key, $default = '') {
+    static $cache = [];
+    if (array_key_exists($key, $cache)) {
+        return $cache[$key];
+    }
+    $db = get_db();
+    $stmt = $db->prepare('SELECT value FROM settings WHERE key = ?');
+    $stmt->execute([$key]);
+    $row = $stmt->fetch();
+    $cache[$key] = $row ? $row['value'] : $default;
+    return $cache[$key];
+}
+
+/**
+ * Set a setting value
+ */
+function set_setting(string $key, $value): void {
+    $db = get_db();
+    $stmt = $db->prepare('INSERT INTO settings (key, value) VALUES (?, ?)
+                          ON CONFLICT(key) DO UPDATE SET value = excluded.value');
+    $stmt->execute([$key, $value]);
+}
+
+/**
+ * Escape for HTML output
+ */
+function e(?string $str): string {
+    return htmlspecialchars($str ?? '', ENT_QUOTES, 'UTF-8');
+}
+
+/**
+ * Generate a URL-friendly slug
+ */
+function slugify(string $text): string {
+    $text = strtolower(trim($text));
+    $text = preg_replace('/[^a-z0-9]+/', '-', $text);
+    return trim($text, '-') ?: 'page';
+}
+
+/**
+ * Get all published menu items ordered
+ */
+function get_menu_items(): array {
+    $db = get_db();
+    $stmt = $db->query('SELECT * FROM menu_items WHERE is_visible = 1 ORDER BY sort_order ASC, id ASC');
+    return $stmt->fetchAll();
+}
+
+/**
+ * Get a page/post by slug
+ */
+function get_content_by_slug(string $slug): ?array {
+    $db = get_db();
+    $stmt = $db->prepare('SELECT * FROM content WHERE slug = ? AND status = "published" LIMIT 1');
+    $stmt->execute([$slug]);
+    $row = $stmt->fetch();
+    return $row ?: null;
+}
+
+/**
+ * Get recent blog posts
+ */
+function get_recent_posts(int $limit = 5): array {
+    $db = get_db();
+    $stmt = $db->prepare('SELECT id, title, slug, excerpt, created_at 
+                          FROM content 
+                          WHERE type = "post" AND status = "published" 
+                          ORDER BY created_at DESC LIMIT ?');
+    $stmt->bindValue(1, $limit, PDO::PARAM_INT);
+    $stmt->execute();
+    return $stmt->fetchAll();
+}
+
+/**
+ * Simple search
+ */
+function search_content(string $query, int $limit = 20): array {
+    $db = get_db();
+    $q = '%' . $query . '%';
+    $stmt = $db->prepare('SELECT id, title, slug, type, excerpt 
+                          FROM content 
+                          WHERE status = "published" 
+                            AND (title LIKE ? OR content LIKE ? OR excerpt LIKE ?)
+                          ORDER BY created_at DESC LIMIT ?');
+    $stmt->bindValue(1, $q);
+    $stmt->bindValue(2, $q);
+    $stmt->bindValue(3, $q);
+    $stmt->bindValue(4, $limit, PDO::PARAM_INT);
+    $stmt->execute();
+    return $stmt->fetchAll();
+}
+
+/**
+ * CSRF helpers
+ */
+function csrf_token(): string {
+    if (empty($_SESSION[CSRF_TOKEN_NAME])) {
+        $_SESSION[CSRF_TOKEN_NAME] = bin2hex(random_bytes(32));
+    }
+    return $_SESSION[CSRF_TOKEN_NAME];
+}
+
+function csrf_field(): string {
+    return '<input type="hidden" name="csrf_token" value="' . e(csrf_token()) . '">';
+}
+
+function verify_csrf(): bool {
+    $token = $_POST['csrf_token'] ?? '';
+    return !empty($token) && hash_equals($_SESSION[CSRF_TOKEN_NAME] ?? '', $token);
+}
+
+/**
+ * Site base path taken from SITE_URL.
+ * Works at a domain root (''), or in a subfolder (e.g. '/FM-CMS').
+ */
+function site_base_path(): string {
+    $path = (string) parse_url(SITE_URL ?? '', PHP_URL_PATH);
+    return $path === '/' ? '' : rtrim($path, '/');
+}
+
+/**
+ * Build a site URL path that works at the root or in a subfolder.
+ */
+function url(string $path = ''): string {
+    return site_base_path() . '/' . ltrim($path, '/');
+}
+
+/**
+ * Redirect helper. Root-relative paths get the site base path added.
+ */
+function redirect(string $url): void {
+    if ($url !== '' && $url[0] === '/' && !str_starts_with($url, '//')) {
+        $base = site_base_path();
+        if ($base !== '' && $url !== $base && !str_starts_with($url, $base . '/')) {
+            $url = $base . $url;
+        }
+    }
+    header('Location: ' . $url);
+    exit;
+}
+
+/**
+ * Flash messages
+ */
+function set_flash(string $type, string $message): void {
+    $_SESSION['flash'] = ['type' => $type, 'message' => $message];
+}
+
+function get_flash(): ?array {
+    if (!empty($_SESSION['flash'])) {
+        $flash = $_SESSION['flash'];
+        unset($_SESSION['flash']);
+        return $flash;
+    }
+    return null;
+}
+
+/**
+ * ========== Categories ==========
+ */
+
+/**
+ * Get all categories ordered by name
+ */
+function get_all_categories(): array {
+    $db = get_db();
+    return $db->query('SELECT * FROM categories ORDER BY name ASC')->fetchAll();
+}
+
+/**
+ * Get a category by slug
+ */
+function get_category_by_slug(string $slug): ?array {
+    $db = get_db();
+    $stmt = $db->prepare('SELECT * FROM categories WHERE slug = ? LIMIT 1');
+    $stmt->execute([$slug]);
+    $row = $stmt->fetch();
+    return $row ?: null;
+}
+
+/**
+ * Get categories assigned to a content item
+ */
+function get_content_categories(int $contentId): array {
+    $db = get_db();
+    $stmt = $db->prepare('SELECT c.* FROM categories c
+                          INNER JOIN content_categories cc ON cc.category_id = c.id
+                          WHERE cc.content_id = ?
+                          ORDER BY c.name ASC');
+    $stmt->execute([$contentId]);
+    return $stmt->fetchAll();
+}
+
+/**
+ * Set categories for a content item (replaces existing)
+ */
+function set_content_categories(int $contentId, array $categoryIds): void {
+    $db = get_db();
+    $db->prepare('DELETE FROM content_categories WHERE content_id = ?')->execute([$contentId]);
+    $stmt = $db->prepare('INSERT INTO content_categories (content_id, category_id) VALUES (?, ?)');
+    foreach ($categoryIds as $catId) {
+        $catId = (int)$catId;
+        if ($catId > 0) {
+            $stmt->execute([$contentId, $catId]);
+        }
+    }
+}
+
+/**
+ * Get published content that belongs to a category
+ */
+function get_content_by_category(int $categoryId, int $limit = 50): array {
+    $db = get_db();
+    $stmt = $db->prepare('SELECT co.* FROM content co
+                          INNER JOIN content_categories cc ON cc.content_id = co.id
+                          WHERE cc.category_id = ? AND co.status = "published"
+                          ORDER BY co.created_at DESC LIMIT ?');
+    $stmt->bindValue(1, $categoryId, PDO::PARAM_INT);
+    $stmt->bindValue(2, $limit, PDO::PARAM_INT);
+    $stmt->execute();
+    return $stmt->fetchAll();
+}
+
+/**
+ * Count how many published items are in a category
+ */
+function count_category_content(int $categoryId): int {
+    $db = get_db();
+    $stmt = $db->prepare('SELECT COUNT(*) FROM content_categories cc
+                          INNER JOIN content co ON co.id = cc.content_id
+                          WHERE cc.category_id = ? AND co.status = "published"');
+    $stmt->execute([$categoryId]);
+    return (int)$stmt->fetchColumn();
+}

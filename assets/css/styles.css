@@ -1,0 +1,349 @@
+/*
+ * Family Market CMS
+ * Developer Dannie R Jackson Copyright 2026
+ * All Rights Reserved.
+ */
+/* Family Market CMS - Base Styles
+   Cleaned & improved from original layout
+   Sticky header + footer, responsive sidebar, mobile hamburger nav
+*/
+
+/* ========== Reset & Base ========== */
+*, *::before, *::after {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html {
+    height: 100%;
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.6;
+    color: #333;
+    background-color: #ffffff;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+/* No underlines on any links (site-wide preference) */
+a {
+    text-decoration: none;
+}
+a:hover {
+    text-decoration: none;
+}
+
+/* ========== Header (sticky) ========== */
+header {
+    background-color: var(--header-bg, #8B0000);
+    color: var(--header-text, #ffffff);
+    padding: 0.85rem 5%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+}
+
+header .site-branding {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+header .site-logo {
+    max-height: 42px;
+    width: auto;
+    display: block;
+}
+
+header .site-name {
+    font-size: 1.35rem;
+    font-weight: 600;
+    color: var(--header-text, #ffffff);
+    margin: 0;
+}
+
+header .site-name a {
+    color: inherit;
+}
+
+/* Navigation */
+.nav-toggle {
+    display: none;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 8px;
+    color: var(--header-text, #ffffff);
+}
+
+.nav-toggle svg {
+    width: 28px;
+    height: 28px;
+    fill: currentColor;
+}
+
+nav ul {
+    list-style: none;
+    display: flex;
+    gap: 1.5rem;
+    align-items: center;
+    margin: 0;
+}
+
+nav a {
+    color: var(--header-link, #ffffff);
+    font-weight: 500;
+    font-size: 0.95rem;
+    transition: opacity 0.2s;
+}
+
+nav a:hover {
+    opacity: 0.85;
+}
+
+/* ========== Page Layout ========== */
+.page-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 28px;
+    width: 100%;
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 32px 24px;
+    flex: 1 0 auto; /* grows to push footer down */
+}
+
+.page-layout main {
+    min-width: 0;
+    width: 100%;
+}
+
+.page-layout main .content {
+    /* Quill / page content area */
+}
+
+.sidebar {
+    width: 300px;
+    padding: 0;
+}
+
+.sidebar-inner {
+    background: #f9f9f9;
+    border: 1px solid #eee;
+    border-radius: 8px;
+    padding: 18px;
+}
+
+.sidebar h3 {
+    font-size: 1.05rem;
+    margin-bottom: 12px;
+    color: #444;
+}
+
+/* Search box in sidebar */
+.sidebar-search {
+    margin-bottom: 18px;
+}
+
+.sidebar-search form {
+    display: flex;
+    gap: 6px;
+}
+
+.sidebar-search input[type="search"] {
+    flex: 1;
+    padding: 8px 10px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-size: 0.9rem;
+}
+
+.sidebar-search button {
+    padding: 8px 12px;
+    background: var(--header-bg, #8B0000);
+    color: #fff;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 0.9rem;
+}
+
+/* ========== Hero / Content helpers ========== */
+.hero {
+    text-align: center;
+    padding: 40px 0 20px;
+}
+
+.hero h1, .hero h2 {
+    font-size: 2.1rem;
+    margin-bottom: 16px;
+    color: #222;
+}
+
+.cta-button {
+    display: inline-block;
+    background-color: #3498db;
+    color: #ffffff !important;
+    padding: 12px 26px;
+    border-radius: 5px;
+    font-weight: 600;
+    margin-top: 12px;
+    transition: background 0.2s;
+}
+
+.cta-button:hover {
+    background-color: #2980b9;
+}
+
+/* Blog post list */
+.post-list article {
+    margin-bottom: 28px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid #eee;
+}
+
+.post-list h2 {
+    font-size: 1.4rem;
+    margin-bottom: 6px;
+}
+
+.post-meta {
+    font-size: 0.85rem;
+    color: #777;
+    margin-bottom: 10px;
+}
+
+/* ========== Footer (sticky / always visible) ========== */
+footer {
+    background-color: var(--footer-bg, #D2B48C);
+    color: #555;
+    text-align: center;
+    padding: 16px 5%;
+    font-size: 0.9rem;
+    position: sticky;
+    bottom: 0;
+    z-index: 900;
+    flex-shrink: 0;
+    box-shadow: 0 -1px 4px rgba(0,0,0,0.08);
+}
+
+footer p {
+    margin: 0;
+}
+
+/* ========== Ad slots ========== */
+.ad-slot-top {
+    max-width: 1280px;
+    margin: 12px auto 0;
+    padding: 0 24px;
+    text-align: center;
+}
+
+.ad-slot-sidebar {
+    margin-bottom: 18px;
+    text-align: center;
+}
+
+/* ========== Responsive ========== */
+@media (max-width: 800px) {
+    .page-layout {
+        display: block;
+        padding: 24px 5%;
+    }
+
+    .sidebar {
+        display: none; /* hide sidebar on mobile as original */
+    }
+
+    .nav-toggle {
+        display: block;
+    }
+
+    nav {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        background: var(--header-bg, #8B0000);
+        max-height: 0;
+        overflow: hidden;
+        transition: max-height 0.3s ease;
+        box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+    }
+
+    nav.open {
+        max-height: 320px;
+    }
+
+    nav ul {
+        flex-direction: column;
+        gap: 0;
+        padding: 10px 0;
+    }
+
+    nav li {
+        width: 100%;
+        text-align: center;
+    }
+
+    nav a {
+        display: block;
+        padding: 12px 16px;
+    }
+
+    header {
+        position: relative; /* needed for absolute nav */
+        flex-wrap: wrap;
+    }
+
+    header .site-name {
+        font-size: 1.2rem;
+    }
+}
+
+@media (max-width: 480px) {
+    header {
+        padding: 0.7rem 4%;
+    }
+    .hero h1, .hero h2 {
+        font-size: 1.7rem;
+    }
+}
+
+/* ========== Responsive Images ========== */
+/* Content area images (main column) – never overflow into sidebar */
+.content img,
+.page-layout main img,
+article.content img,
+.hero img {
+    max-width: 100%;
+    height: auto;
+    display: block;
+    margin: 12px 0;
+}
+
+/* Sidebar images limited to sidebar width */
+.sidebar img,
+.sidebar-inner img {
+    max-width: 100%;
+    height: auto;
+    display: block;
+}
+
+/* Quill size classes (so text size chosen in editor appears correctly on the front) */
+.ql-size-small { font-size: 0.75em; }
+.ql-size-large { font-size: 1.5em; }
+.ql-size-huge  { font-size: 2.5em; }
+
+/* Also support inline font-size from editor if used */
+.content [style*="font-size"] {
+    line-height: 1.4;
+}

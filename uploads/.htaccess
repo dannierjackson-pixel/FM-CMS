@@ -1,0 +1,7 @@
+# Family Market CMS
+# Developer Dannie R Jackson Copyright 2026
+# All Rights Reserved.
+# Prevent script execution in uploads
+<FilesMatch "\.(php|phtml|php3|php4|php5|pl|py|jsp|asp|sh|cgi)$">
+    Deny from all
+</FilesMatch>

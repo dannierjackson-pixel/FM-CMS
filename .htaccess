@@ -1,0 +1,19 @@
+# Family Market CMS
+# Developer Dannie R Jackson Copyright 2026
+# All Rights Reserved.
+RewriteEngine On
+
+# Protect sensitive folders
+RewriteRule ^data/ - [F,L]
+RewriteRule ^includes/ - [F,L]
+
+# Serve existing files/directories directly
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+
+# Category archives: /category/slug
+RewriteRule ^category/([a-zA-Z0-9\-_]+)/?$ category.php?slug=$1 [QSA,L]
+
+# Route everything else to index.php?slug=...
+RewriteRule ^([a-zA-Z0-9\-_]+)/?$ index.php?slug=$1 [QSA,L]

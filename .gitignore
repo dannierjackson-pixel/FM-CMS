@@ -1,0 +1,13 @@
+# Local SQLite database (runtime data)
+/data/*.sqlite
+/data/*.sqlite-*
+/data/*.sqlite.original
+
+# Uploaded media (keep the .htaccess guards)
+/uploads/*
+!/uploads/.htaccess
+/ad-system/uploads/*
+!/ad-system/uploads/.htaccess
+
+# Editor/backup files
+*.bak
