@@ -70,8 +70,17 @@ show the share buttons.
 LOCAL AD SERVER CRON (WINDOWS)
 ------------------------------
 The ad server alerts, automatic top-ups, and weekly summaries run from
-ad-system/cron.php every 5 minutes. The Windows task "FM-CMS Ad Server
-Cron" starts it through a hidden wrapper, so no black window opens:
+ad-system/cron.php every 5 minutes.
+
+For a simple test setup on XAMPP, you can download the free XAMPP Cron Runner
+app from GitHub and use it instead of Windows Task Scheduler:
+https://github.com/dannierjackson-pixel/xampp-cron-runner
+Point its jobs.json at C:\xampp\php\php.exe and
+C:\xampp\htdocs\FM-CMS\ad-system\cron.php, run it every 5 minutes, and keep its
+console window open while you test.
+
+With Windows Task Scheduler, the task "FM-CMS Ad Server Cron" starts the hidden
+wrapper, so no black window opens:
 
 wscript.exe //B //Nologo "C:\xampp\htdocs\FM-CMS\ad-system\cron-hidden.vbs"
 
