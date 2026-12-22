@@ -2,13 +2,6 @@
 
 Single-site ad server for Family Market CMS. Advertisers register, submit ads for review, top up a wallet via Stripe, and the site owner serves approved ads in zone iframes.
 
-## Why it was unreliable before
-
-- `db.php`, `ads-config.php`, and `lib.php` were **empty**
-- Account pages expected a global `$pdo` and failed without it
-- Legacy zone folders used JSON while the new system uses MySQL
-
-Those core files are implemented, plus `schema.sql`, `install.php`, and a Stripe top-up flow.
 
 ## Quick start
 
