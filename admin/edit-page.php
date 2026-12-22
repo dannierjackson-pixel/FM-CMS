@@ -148,15 +148,16 @@ require __DIR__ . '/admin-header.php';
             <button type="button" id="btn-html" class="btn btn-sm btn-secondary">HTML Source</button>
         </div>
         <style>
-.ql-toolbar button.ql-videoAd { width: auto; padding: 0 8px; }
+.ql-toolbar button.ql-videoAd, .ql-toolbar button.ql-ad { width: auto; padding: 0 8px; }
 .ql-toolbar button.ql-videoAd::after { content: 'Video Ad'; font-size: 12px; font-weight: 600; }
+.ql-toolbar button.ql-ad::after { content: 'Article Ad'; font-size: 12px; font-weight: 600; }
 </style>
 <div id="editor-wrap">
             <div id="editor"><?= $item['content'] ?? '' ?></div>
         </div>
         <textarea id="html-source" style="display:none; width:100%; min-height:320px; font-family:monospace; font-size:13px; padding:12px; border:1px solid #ccc; border-radius:5px; margin-bottom:16px;"></textarea>
         <input type="hidden" name="content" id="content-input">
-        <p class="help">To show a 16:9 video ad slot, click <strong>Video Ad</strong> in the editor toolbar, or type <code>[video-ad]</code> on its own line in HTML Source.</p>
+        <p class="help">To show a 16:9 video ad slot, click <strong>Video Ad</strong> in the editor toolbar, or type <code>[video-ad]</code> on its own line in HTML Source. Click <strong>Article Ad</strong> to place an article ad box inside the text.</p>
 
         <label for="excerpt">Excerpt (optional, used in lists & search)</label>
         <textarea id="excerpt" name="excerpt" rows="2"><?= e($item['excerpt'] ?? '') ?></textarea>
@@ -188,20 +189,65 @@ require __DIR__ . '/admin-header.php';
 
 <script src="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.js"></script>
 <script>
+const BlockEmbed = Quill.import('blots/block/embed');
+
+class IframeBlot extends BlockEmbed {
+  static blotName = 'iframe';
+  static tagName = 'iframe';
+
+  static create(src) {
+    const node = super.create();
+    node.setAttribute('src', src);
+    node.setAttribute('zone', 'articles');
+    node.setAttribute('title', 'Advertisement');
+    node.setAttribute('loading', 'lazy');
+    node.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-presentation');
+    node.setAttribute('allowfullscreen', '');
+    node.style.width = '100%';
+    node.style.height = '400px';
+    node.style.border = '0';
+    return node;
+  }
+
+  static value(node) {
+    return node.getAttribute('src');
+  }
+}
+
+Quill.register(IframeBlot);
+
+const ARTICLE_AD_URL = <?= json_encode(url('ad-system/serve-ad.php?zone=articles')) ?>;
+
 // Quill with text size support
 const quill = new Quill('#editor', {
     theme: 'snow',
     modules: {
-        toolbar: [
-            [{ header: [1, 2, 3, false] }],
-            [{ size: ['small', false, 'large', 'huge'] }],   // ← text size
-            ['bold', 'italic', 'underline', 'strike'],
-            [{ color: [] }, { background: [] }],
-            [{ list: 'ordered' }, { list: 'bullet' }],
-            [{ align: [] }],
-            ['link', 'image', 'videoAd'],
-            ['clean']
-        ]
+        toolbar: {
+            container: [
+                [{ header: [1, 2, 3, false] }],
+                [{ size: ['small', false, 'large', 'huge'] }],   // ← text size
+                ['bold', 'italic', 'underline', 'strike'],
+                [{ color: [] }, { background: [] }],
+                [{ list: 'ordered' }, { list: 'bullet' }],
+                [{ align: [] }],
+                ['link', 'image', 'ad', 'videoAd'],
+                ['clean']
+            ],
+            handlers: {
+                // Video ad insert helper (shortcode expanded on the public page)
+                videoAd() {
+                    const range = this.quill.getSelection(true) || { index: Math.max(0, this.quill.getLength() - 1) };
+                    this.quill.insertText(range.index, '[video-ad]', 'user');
+                    this.quill.setSelection(range.index + 10, 0, 'silent');
+                },
+                // Article ad insert helper (iframe to the articles zone)
+                ad() {
+                    const range = this.quill.getSelection(true) || { index: Math.max(0, this.quill.getLength() - 1) };
+                    this.quill.insertEmbed(range.index, 'iframe', ARTICLE_AD_URL, 'user');
+                    this.quill.setSelection(range.index + 1, 0, 'silent');
+                }
+            }
+        }
     }
 });
 
@@ -213,14 +259,6 @@ quill.getModule('toolbar').addHandler('image', function () {
         quill.insertEmbed(range.index, 'image', url);
     }
 });
-
-// Video ad insert helper (shortcode expanded on the public page)
-quill.getModule('toolbar').addHandler('videoAd', function () {
-    const range = quill.getSelection(true) || { index: quill.getLength() };
-    quill.insertText(range.index, '[video-ad]', 'user');
-    quill.setSelection(range.index + 10, 0, 'silent');
-});
-
 // ----- Visual ↔ HTML Source toggle -----
 const editorWrap   = document.getElementById('editor-wrap');
 const htmlSource   = document.getElementById('html-source');
