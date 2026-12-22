@@ -142,9 +142,11 @@ function url(string $path = ''): string {
  *
  * [video-ad] shows one 16:9 video ad slot from the client ad server.
  * The slot removes itself when the ad ends, is skipped, or no ad is ready.
+ * [recent-posts] shows a list of the newest published posts.
+ * [categories] shows a list of categories that hold published content.
  */
 function render_content(string $html): string {
-    return preg_replace_callback(
+    $html = preg_replace_callback(
         '/\[video-ad\]/i',
         static function (): string {
             $src = e(url('ad-system/serve-ad.php?zone=video&overlay=1'));
@@ -154,8 +156,72 @@ function render_content(string $html): string {
         },
         $html
     ) ?? $html;
+
+    $html = preg_replace_callback(
+        '/\[recent-posts\]/i',
+        static function (): string {
+            return render_recent_posts();
+        },
+        $html
+    ) ?? $html;
+
+    return preg_replace_callback(
+        '/\[categories\]/i',
+        static function (): string {
+            return render_categories();
+        },
+        $html
+    ) ?? $html;
 }
 
+/**
+ * Render the newest published posts as a list.
+ */
+function render_recent_posts(int $limit = 10): string {
+    $posts = get_recent_posts($limit);
+    if (!$posts) {
+        return '<p>No published posts yet.</p>';
+    }
+
+    $html = '<div class="post-list">';
+    foreach ($posts as $post) {
+        $html .= '<article>';
+        $html .= '<h2><a href="' . e(url($post['slug'])) . '">' . e($post['title']) . '</a></h2>';
+        $html .= '<p class="post-meta">Post · ' . e(date('F j, Y', strtotime($post['created_at']))) . '</p>';
+        if (!empty($post['excerpt'])) {
+            $html .= '<p>' . e($post['excerpt']) . '</p>';
+        }
+        $html .= '</article>';
+    }
+    return $html . '</div>';
+}
+
+/**
+ * Render categories that hold published content as a list.
+ */
+function render_categories(): string {
+    $categories = get_all_categories();
+    $shown = 0;
+    $html = '<div class="post-list">';
+    foreach ($categories as $cat) {
+        $count = count_category_content((int) $cat['id']);
+        if ($count === 0) {
+            continue;
+        }
+        $shown++;
+        $html .= '<article>';
+        $html .= '<h2><a href="' . e(url('category/' . $cat['slug'])) . '">' . e($cat['name']) . '</a></h2>';
+        $html .= '<p class="post-meta">' . $count . ' item' . ($count === 1 ? '' : 's') . '</p>';
+        if (!empty($cat['description'])) {
+            $html .= '<p>' . e($cat['description']) . '</p>';
+        }
+        $html .= '</article>';
+    }
+    if ($shown === 0) {
+        return '<p>No categories yet.</p>';
+    }
+    return $html . '</div>';
+}
 /**
  * Redirect helper. Root-relative paths get the site base path added.
  */
