@@ -5,6 +5,12 @@ A simple, installable PHP + SQLite content management system.
 Designed as a clean, responsive business / blog website builder.
 Includes a client ad server in the ad-system/ folder.
 
+DATABASE NOTE
+-------------
+The CMS uses SQLite (data/cms.sqlite). The ad server in ad-system/ uses a
+separate MySQL/MariaDB database (fmcms_ads). See ad-system/SETUP.md for the
+ad server setup steps.
+
 REQUIREMENTS
 ------------
 - PHP 8.0 or higher with PDO SQLite extension
