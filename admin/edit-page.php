@@ -151,6 +151,14 @@ require __DIR__ . '/admin-header.php';
 .ql-toolbar button.ql-videoAd, .ql-toolbar button.ql-ad { width: auto; padding: 0 8px; }
 .ql-toolbar button.ql-videoAd::after { content: 'Video Ad'; font-size: 12px; font-weight: 600; }
 .ql-toolbar button.ql-ad::after { content: 'Article Ad'; font-size: 12px; font-weight: 600; }
+.fm-image-modal { display: none; position: fixed; inset: 0; z-index: 2000; align-items: center; justify-content: center; background: rgba(0,0,0,.45); }
+.fm-image-modal.open { display: flex; }
+.fm-image-box { width: min(480px, 92vw); max-height: 90vh; overflow: auto; background: #fff; border-radius: 8px; padding: 20px; box-shadow: 0 8px 30px rgba(0,0,0,.25); }
+.fm-image-box h3 { margin-bottom: 14px; }
+.fm-image-box label { margin-top: 10px; }
+.fm-image-box input[type="file"] { display: block; margin-bottom: 4px; }
+.fm-image-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+.fm-image-status { color: #c0392b; font-size: 0.85rem; margin: 2px 0 6px; min-height: 1.2em; }
 </style>
 <div id="editor-wrap">
             <div id="editor"><?= $item['content'] ?? '' ?></div>
@@ -185,7 +193,25 @@ require __DIR__ . '/admin-header.php';
             <a href="<?= e(url($item['slug'])) ?>" target="_blank" class="btn btn-secondary">View</a>
         <?php endif; ?>
     </div>
+<form>
 </form>
+
+<div id="image-dialog" class="fm-image-modal" role="dialog" aria-modal="true" aria-labelledby="image-dialog-title">
+    <div class="fm-image-box">
+        <h3 id="image-dialog-title">Add Image</h3>
+        <label for="image-file">Upload image (saved to the Media Library)</label>
+        <input type="file" id="image-file" accept="image/*">
+        <label for="image-url">Or image URL</label>
+        <input type="text" id="image-url" placeholder="https://... or /FM-CMS/uploads/...">
+        <label for="image-alt">Alt text (for SEO)</label>
+        <input type="text" id="image-alt" placeholder="Describe the image">
+        <p class="fm-image-status" id="image-status"></p>
+        <div class="fm-image-actions">
+            <button type="button" class="btn btn-secondary" id="image-cancel">Cancel</button>
+            <button type="button" class="btn" id="image-insert">Insert Image</button>
+        </div>
+    </div>
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.js"></script>
 <script>
@@ -215,6 +241,36 @@ class IframeBlot extends BlockEmbed {
 }
 
 Quill.register(IframeBlot);
+
+const BaseImage = Quill.import('formats/image');
+class AltImageBlot extends BaseImage {
+  static create(value) {
+    let src = value;
+    let alt = '';
+    if (value && typeof value === 'object') {
+      src = value.src || '';
+      alt = value.alt || '';
+    }
+    const node = super.create(src);
+    if (alt) {
+      node.setAttribute('alt', alt);
+    } else {
+      node.setAttribute('alt', '');
+    }
+    return node;
+  }
+
+  static value(node) {
+    const src = node.getAttribute('src') || '';
+    const alt = node.getAttribute('alt') || '';
+    return alt ? { src, alt } : src;
+  }
+}
+
+Quill.register(AltImageBlot, true);
+
+const CSRF_TOKEN = <?= json_encode(csrf_token()) ?>;
+const IMAGE_UPLOAD_URL = <?= json_encode(url('admin/upload-media.php')) ?>;
 
 const ARTICLE_AD_URL = <?= json_encode(url('ad-system/serve-ad.php?zone=articles')) ?>;
 
@@ -251,13 +307,85 @@ const quill = new Quill('#editor', {
     }
 });
 
-// Image insert helper (paste URL from Media library)
-quill.getModule('toolbar').addHandler('image', function () {
-    const url = prompt('Enter image URL (upload first in Media library, then copy the URL):');
-    if (url) {
-        const range = quill.getSelection(true);
-        quill.insertEmbed(range.index, 'image', url);
+// Image insert helper: upload a file to the Media Library, or enter a URL, with alt text
+let imageDialogRange = null;
+const imageDialog = document.getElementById('image-dialog');
+const imageFileInput = document.getElementById('image-file');
+const imageUrlInput = document.getElementById('image-url');
+const imageAltInput = document.getElementById('image-alt');
+const imageStatus = document.getElementById('image-status');
+
+function setImageStatus(message, isError) {
+    imageStatus.textContent = message || '';
+    imageStatus.style.color = isError ? '#c0392b' : '#555';
+}
+
+function openImageDialog() {
+    imageDialogRange = quill.getSelection(true) || { index: Math.max(0, quill.getLength() - 1) };
+    imageFileInput.value = '';
+    imageUrlInput.value = '';
+    imageAltInput.value = '';
+    setImageStatus('', false);
+    imageDialog.classList.add('open');
+    imageUrlInput.focus();
+}
+
+function closeImageDialog() {
+    imageDialog.classList.remove('open');
+    setImageStatus('', false);
+}
+
+quill.getModule('toolbar').addHandler('image', openImageDialog);
+
+document.getElementById('image-cancel').addEventListener('click', closeImageDialog);
+imageDialog.addEventListener('click', function (event) {
+    if (event.target === imageDialog) {
+        closeImageDialog();
     }
+});
+
+document.getElementById('image-insert').addEventListener('click', async function () {
+    const insertButton = this;
+    let url = imageUrlInput.value.trim();
+    const alt = imageAltInput.value.trim();
+
+    if (imageFileInput.files && imageFileInput.files[0]) {
+        setImageStatus('Uploading...', false);
+        insertButton.disabled = true;
+        try {
+            const formData = new FormData();
+            formData.append('file', imageFileInput.files[0]);
+            formData.append('csrf_token', CSRF_TOKEN);
+            const response = await fetch(IMAGE_UPLOAD_URL, {
+                method: 'POST',
+                body: formData,
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            });
+            const data = await response.json().catch(function () { return {}; });
+            if (!response.ok || !data.url) {
+                throw new Error(data.error || 'Upload failed.');
+            }
+            url = data.url;
+            imageFileInput.value = '';
+            imageUrlInput.value = url;
+        } catch (error) {
+            insertButton.disabled = false;
+            setImageStatus(error.message || 'Upload failed.', true);
+            return;
+        }
+        insertButton.disabled = false;
+    }
+
+    if (!url) {
+        setImageStatus('Choose an image file or enter an image URL.', true);
+        return;
+    }
+
+    const range = imageDialogRange || quill.getSelection(true) || { index: Math.max(0, quill.getLength() - 1) };
+    const imageValue = alt ? { src: url, alt: alt } : url;
+    quill.insertEmbed(range.index, 'image', imageValue, 'user');
+    quill.setSelection(range.index + 1, 0, 'silent');
+    closeImageDialog();
 });
 // ----- Visual ↔ HTML Source toggle -----
 const editorWrap   = document.getElementById('editor-wrap');

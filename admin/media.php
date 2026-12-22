@@ -78,7 +78,7 @@ require __DIR__ . '/admin-header.php';
     <form method="post" enctype="multipart/form-data">
         <?= csrf_field() ?>
         <input type="file" name="file" accept="image/*" required>
-        <p class="help">Images only. After upload, copy the URL and paste it into the Quill editor image dialog.</p>
+        <p class="help">Images only. Images only. You can also upload images directly from the image dialog in the content editor.</p>
         <button type="submit" class="btn">Upload</button>
     </form>
 </div>
