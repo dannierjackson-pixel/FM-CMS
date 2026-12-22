@@ -147,11 +147,16 @@ require __DIR__ . '/admin-header.php';
             <button type="button" id="btn-wysiwyg" class="btn btn-sm" style="background:#8B0000;">Visual Editor</button>
             <button type="button" id="btn-html" class="btn btn-sm btn-secondary">HTML Source</button>
         </div>
-        <div id="editor-wrap">
+        <style>
+.ql-toolbar button.ql-videoAd { width: auto; padding: 0 8px; }
+.ql-toolbar button.ql-videoAd::after { content: 'Video Ad'; font-size: 12px; font-weight: 600; }
+</style>
+<div id="editor-wrap">
             <div id="editor"><?= $item['content'] ?? '' ?></div>
         </div>
         <textarea id="html-source" style="display:none; width:100%; min-height:320px; font-family:monospace; font-size:13px; padding:12px; border:1px solid #ccc; border-radius:5px; margin-bottom:16px;"></textarea>
         <input type="hidden" name="content" id="content-input">
+        <p class="help">To show a 16:9 video ad slot, click <strong>Video Ad</strong> in the editor toolbar, or type <code>[video-ad]</code> on its own line in HTML Source.</p>
 
         <label for="excerpt">Excerpt (optional, used in lists & search)</label>
         <textarea id="excerpt" name="excerpt" rows="2"><?= e($item['excerpt'] ?? '') ?></textarea>
@@ -194,7 +199,7 @@ const quill = new Quill('#editor', {
             [{ color: [] }, { background: [] }],
             [{ list: 'ordered' }, { list: 'bullet' }],
             [{ align: [] }],
-            ['link', 'image'],
+            ['link', 'image', 'videoAd'],
             ['clean']
         ]
     }
@@ -207,6 +212,13 @@ quill.getModule('toolbar').addHandler('image', function () {
         const range = quill.getSelection(true);
         quill.insertEmbed(range.index, 'image', url);
     }
+});
+
+// Video ad insert helper (shortcode expanded on the public page)
+quill.getModule('toolbar').addHandler('videoAd', function () {
+    const range = quill.getSelection(true) || { index: quill.getLength() };
+    quill.insertText(range.index, '[video-ad]', 'user');
+    quill.setSelection(range.index + 10, 0, 'silent');
 });
 
 // ----- Visual ↔ HTML Source toggle -----

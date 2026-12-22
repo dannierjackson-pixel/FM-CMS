@@ -85,7 +85,7 @@ render_header($pageTitle, $meta);
                     <?php endif; ?>
                 </header>
             <?php endif; ?>
-            <?= $body /* trusted admin content */ ?>
+            <?= render_content((string) $body) /* trusted admin content + ad shortcode */ ?>
         </article>
     </main>
     <?php render_sidebar(); ?>

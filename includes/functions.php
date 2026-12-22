@@ -138,6 +138,25 @@ function url(string $path = ''): string {
 }
 
 /**
+ * Render page/post content and expand simple shortcodes.
+ *
+ * [video-ad] shows one 16:9 video ad slot from the client ad server.
+ * The slot removes itself when the ad ends, is skipped, or no ad is ready.
+ */
+function render_content(string $html): string {
+    return preg_replace_callback(
+        '/\[video-ad\]/i',
+        static function (): string {
+            $src = e(url('ad-system/serve-ad.php?zone=video&overlay=1'));
+            return '<div class="fmads-video-ad-slot" style="position:relative;width:100%;max-width:854px;aspect-ratio:16/9;margin:20px auto;background:#000;overflow:hidden;">'
+                . '<iframe src="' . $src . '" title="Video advertisement" loading="lazy" allow="autoplay; fullscreen" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0;"></iframe>'
+                . '</div>';
+        },
+        $html
+    ) ?? $html;
+}
+
+/**
  * Redirect helper. Root-relative paths get the site base path added.
  */
 function redirect(string $url): void {

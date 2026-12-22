@@ -33,7 +33,13 @@ Those core files are implemented, plus `schema.sql`, `install.php`, and a Stripe
            style="border:0;width:300px;height:250px;"></iframe>
    ```
 
-   Zones: `main`, `mobile`, `articles`, `sidebar` (change in `ADS_ZONES`).
+   Zones: `main`, `mobile`, `articles`, `sidebar`, `video` (change in `ADS_ZONES`).
+
+   **Video ads in CMS pages or posts:** type `[video-ad]` in the page or post
+   content, or click **Video Ad** in the admin editor toolbar. The CMS expands
+   it to a 16:9 slot that loads `serve-ad.php?zone=video&overlay=1`. The slot
+   removes itself when no video ad is ready, when the video ends, or when the
+   viewer clicks Skip.
 
 ## Payments (Stripe Checkout)
 
