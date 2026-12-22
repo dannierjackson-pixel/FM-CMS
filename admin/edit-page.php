@@ -89,6 +89,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $allCategories = get_all_categories();
 $selectedCategoryIds = $id ? array_column(get_content_categories($id), 'id') : [];
 
+$pickMedia = [];
+try {
+    ensure_media_alt_column();
+    $pickMedia = $db->query('SELECT filename, original_name, alt_text FROM media ORDER BY created_at DESC')->fetchAll();
+} catch (Throwable $e) {
+    $pickMedia = [];
+}
+
 $pageTitle = $item ? 'Edit: ' . $item['title'] : 'New ' . ucfirst($type);
 require __DIR__ . '/admin-header.php';
 ?>
@@ -165,7 +173,7 @@ require __DIR__ . '/admin-header.php';
         </div>
         <textarea id="html-source" style="display:none; width:100%; min-height:320px; font-family:monospace; font-size:13px; padding:12px; border:1px solid #ccc; border-radius:5px; margin-bottom:16px;"></textarea>
         <input type="hidden" name="content" id="content-input">
-        <p class="help">To show a 16:9 video ad slot, click <strong>Video Ad</strong> in the editor toolbar, or type <code>[video-ad]</code> on its own line in HTML Source. Click <strong>Article Ad</strong> to place an article ad box inside the text.</p>
+        <p class="help">A video ad also starts automatically over the first embedded video on a page or post. To place a video ad manually, click <strong>Video Ad</strong> in the editor toolbar, or type <code>[video-ad]</code> on its own line in HTML Source. Click <strong>Article Ad</strong> to place an article ad box inside the text.</p>
 
         <label for="excerpt">Excerpt (optional, used in lists & search)</label>
         <textarea id="excerpt" name="excerpt" rows="2"><?= e($item['excerpt'] ?? '') ?></textarea>
@@ -193,12 +201,18 @@ require __DIR__ . '/admin-header.php';
             <a href="<?= e(url($item['slug'])) ?>" target="_blank" class="btn btn-secondary">View</a>
         <?php endif; ?>
     </div>
-<form>
 </form>
 
 <div id="image-dialog" class="fm-image-modal" role="dialog" aria-modal="true" aria-labelledby="image-dialog-title">
     <div class="fm-image-box">
         <h3 id="image-dialog-title">Add Image</h3>
+        <label for="image-media">Pick from Media Library</label>
+        <select id="image-media">
+            <option value="">— Choose an image —</option>
+            <?php foreach ($pickMedia as $pm): $pmUrl = rtrim(UPLOADS_URL, '/') . '/' . $pm['filename']; ?>
+                <option value="<?= e($pmUrl) ?>" data-alt="<?= e($pm['alt_text'] ?? '') ?>"><?= e($pm['original_name'] ?: $pm['filename']) ?></option>
+            <?php endforeach; ?>
+        </select>
         <label for="image-file">Upload image (saved to the Media Library)</label>
         <input type="file" id="image-file" accept="image/*">
         <label for="image-url">Or image URL</label>
@@ -313,6 +327,7 @@ const imageDialog = document.getElementById('image-dialog');
 const imageFileInput = document.getElementById('image-file');
 const imageUrlInput = document.getElementById('image-url');
 const imageAltInput = document.getElementById('image-alt');
+const imageMediaSelect = document.getElementById('image-media');
 const imageStatus = document.getElementById('image-status');
 
 function setImageStatus(message, isError) {
@@ -325,6 +340,7 @@ function openImageDialog() {
     imageFileInput.value = '';
     imageUrlInput.value = '';
     imageAltInput.value = '';
+    if (imageMediaSelect) { imageMediaSelect.value = ''; }
     setImageStatus('', false);
     imageDialog.classList.add('open');
     imageUrlInput.focus();
@@ -338,6 +354,16 @@ function closeImageDialog() {
 quill.getModule('toolbar').addHandler('image', openImageDialog);
 
 document.getElementById('image-cancel').addEventListener('click', closeImageDialog);
+
+if (imageMediaSelect) {
+    imageMediaSelect.addEventListener('change', function () {
+        if (!this.value) return;
+        imageUrlInput.value = this.value;
+        const selected = this.options[this.selectedIndex];
+        const mediaAlt = selected.getAttribute('data-alt') || '';
+        imageAltInput.value = mediaAlt;
+    });
+}
 imageDialog.addEventListener('click', function (event) {
     if (event.target === imageDialog) {
         closeImageDialog();
@@ -356,6 +382,7 @@ document.getElementById('image-insert').addEventListener('click', async function
             const formData = new FormData();
             formData.append('file', imageFileInput.files[0]);
             formData.append('csrf_token', CSRF_TOKEN);
+            formData.append('alt_text', alt);
             const response = await fetch(IMAGE_UPLOAD_URL, {
                 method: 'POST',
                 body: formData,
@@ -408,8 +435,9 @@ btnHtml.addEventListener('click', function () {
 
 btnWysiwyg.addEventListener('click', function () {
     if (!isHtmlMode) return;
-    // Switch back to Visual – push HTML into Quill
-    quill.root.innerHTML = htmlSource.value;
+    // Switch back to Visual – push HTML through Quill's parser so blots stay valid
+    quill.setContents([{ insert: '\n' }], 'silent');
+    quill.clipboard.dangerouslyPasteHTML(htmlSource.value, 'user');
     htmlSource.style.display = 'none';
     editorWrap.style.display = 'block';
     btnWysiwyg.style.background = '#8B0000';

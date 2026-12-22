@@ -6,6 +6,17 @@
  */
 
 if (session_status() === PHP_SESSION_NONE) {
+    $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || (($_SERVER['SERVER_PORT'] ?? '') === '443');
+    ini_set('session.use_strict_mode', '1');
+    ini_set('session.cookie_httponly', '1');
+    session_set_cookie_params([
+        'lifetime' => 0,
+        'path'     => '/',
+        'httponly' => true,
+        'secure'   => $https,
+        'samesite' => 'Lax',
+    ]);
     session_name(ADMIN_SESSION_NAME ?? 'fmcms_admin');
     session_start();
 }
@@ -61,4 +72,74 @@ function admin_logout(): void {
         );
     }
     session_destroy();
+}
+
+/**
+ * Login attempt throttling (5 failed tries in 15 minutes locks the IP for 15 minutes).
+ */
+function login_throttle_file(): string {
+    return dirname(DB_PATH) . '/login_attempts.json';
+}
+
+function login_throttle_key(): string {
+    return (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown');
+}
+
+function login_throttle_data(): array {
+    $file = login_throttle_file();
+    if (!is_file($file)) {
+        return [];
+    }
+    $raw = @file_get_contents($file);
+    $data = json_decode($raw ?: '[]', true);
+    return is_array($data) ? $data : [];
+}
+
+function login_throttle_save(array $data): void {
+    @file_put_contents(login_throttle_file(), json_encode($data), LOCK_EX);
+}
+
+function login_throttle_blocked_for(): int {
+    $data = login_throttle_data();
+    $key = login_throttle_key();
+    $row = $data[$key] ?? null;
+    if (!is_array($row)) {
+        return 0;
+    }
+    $now = time();
+    $last = (int) ($row['last'] ?? 0);
+    if ($last + 900 < $now) {
+        unset($data[$key]);
+        login_throttle_save($data);
+        return 0;
+    }
+    if ((int) ($row['count'] ?? 0) >= 5) {
+        return max(0, $last + 900 - $now);
+    }
+    return 0;
+}
+
+function login_throttle_record_fail(): void {
+    $data = login_throttle_data();
+    $now = time();
+    foreach ($data as $k => $row) {
+        if (!is_array($row) || ((int) ($row['last'] ?? 0) + 900) < $now) {
+            unset($data[$k]);
+        }
+    }
+    $key = login_throttle_key();
+    $row = $data[$key] ?? ['count' => 0, 'last' => $now];
+    if (($now - (int) ($row['last'] ?? 0)) > 900) {
+        $row = ['count' => 0, 'last' => $now];
+    }
+    $row['count'] = (int) ($row['count'] ?? 0) + 1;
+    $row['last'] = $now;
+    $data[$key] = $row;
+    login_throttle_save($data);
+}
+
+function login_throttle_clear(): void {
+    $data = login_throttle_data();
+    unset($data[login_throttle_key()]);
+    login_throttle_save($data);
 }

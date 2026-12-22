@@ -11,3 +11,6 @@
 
 # Editor/backup files
 *.bak
+
+# Runtime data
+/data/login_attempts.json

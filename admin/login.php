@@ -16,13 +16,22 @@ if (is_admin_logged_in()) {
 $error = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $user = trim($_POST['username'] ?? '');
-    $pass = $_POST['password'] ?? '';
-
-    if (attempt_login($user, $pass)) {
-        redirect('/admin/');
+    $blocked = login_throttle_blocked_for();
+    if ($blocked > 0) {
+        $error = 'Too many failed attempts. Try again in ' . (int) ceil($blocked / 60) . ' minute(s).';
+    } elseif (!verify_csrf()) {
+        $error = 'Your session expired. Reload the page and try again.';
     } else {
-        $error = 'Invalid username or password.';
+        $user = trim($_POST['username'] ?? '');
+        $pass = $_POST['password'] ?? '';
+
+        if (attempt_login($user, $pass)) {
+            login_throttle_clear();
+            redirect('/admin/');
+        } else {
+            login_throttle_record_fail();
+            $error = 'Invalid username or password.';
+        }
     }
 }
 ?>
@@ -52,6 +61,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <p class="sub">Administrator login</p>
     <?php if ($error): ?><div class="error"><?= htmlspecialchars($error) ?></div><?php endif; ?>
     <form method="post">
+        <?= csrf_field() ?>
         <label for="username">Username</label>
         <input type="text" id="username" name="username" required autofocus autocomplete="username">
         <label for="password">Password</label>

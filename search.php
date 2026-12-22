@@ -19,15 +19,21 @@ $query = trim($_GET['q'] ?? '');
 $results = $query !== '' ? search_content($query) : [];
 
 $pageTitle = $query !== '' ? 'Search: ' . $query : 'Search';
-$meta = ['title' => $pageTitle];
+$meta = ['title' => $pageTitle, 'robots' => 'noindex, follow'];
 
 render_header($pageTitle, $meta);
 ?>
 <div class="page-layout">
     <main>
-        <h1>Search Results</h1>
+        <h1>Search</h1>
+        <form method="get" action="<?= e(url('search.php')) ?>" style="display:flex; gap:8px; flex-wrap:wrap; margin:16px 0 24px; max-width:560px;">
+            <input type="search" name="q" placeholder="Search…" value="<?= e($query) ?>" required
+                   style="flex:1; min-width:200px; padding:10px 12px; border:1px solid #ccc; border-radius:5px; font-size:1rem;">
+            <button type="submit" style="padding:10px 18px; background:#8B0000; color:#fff; border:0; border-radius:5px; cursor:pointer; font-size:1rem;">Search</button>
+        </form>
+
         <?php if ($query === ''): ?>
-            <p>Enter a search term in the sidebar.</p>
+            <p>Enter a word or phrase above to search the site.</p>
         <?php elseif (empty($results)): ?>
             <p>No results found for “<?= e($query) ?>”.</p>
         <?php else: ?>

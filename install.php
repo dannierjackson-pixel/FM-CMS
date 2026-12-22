@@ -114,6 +114,7 @@ if ($step === 2 && $_SERVER['REQUEST_METHOD'] === 'POST') {
                 original_name TEXT,
                 mime_type TEXT,
                 size INTEGER,
+                alt_text TEXT DEFAULT \'\',
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             )');
 

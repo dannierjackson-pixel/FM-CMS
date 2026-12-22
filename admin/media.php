@@ -9,8 +9,16 @@ require_once __DIR__ . '/../includes/auth.php';
 require_admin();
 
 $db = get_db();
+ensure_media_alt_column();
 $uploadDir = UPLOADS_DIR;
 if (!is_dir($uploadDir)) mkdir($uploadDir, 0755, true);
+
+$allowedTypes = [
+    'image/jpeg' => 'jpg',
+    'image/png'  => 'png',
+    'image/gif'  => 'gif',
+    'image/webp' => 'webp',
+];
 
 // Handle upload
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['file'])) {
@@ -21,29 +29,46 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['file'])) {
 
     $file = $_FILES['file'];
     if ($file['error'] === UPLOAD_ERR_OK) {
-        $allowed = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/svg+xml'];
-        $finfo = finfo_open(FILEINFO_MIME_TYPE);
-        $mime = finfo_file($finfo, $file['tmp_name']);
-        finfo_close($finfo);
-
-        if (!in_array($mime, $allowed)) {
-            set_flash('error', 'Only image files are allowed (jpg, png, gif, webp, svg).');
+        if ((int) $file['size'] > cms_max_upload_bytes()) {
+            set_flash('error', 'The image is too large. Maximum size is 5 MB.');
         } else {
-            $ext = pathinfo($file['name'], PATHINFO_EXTENSION);
-            $safeName = bin2hex(random_bytes(8)) . '.' . strtolower($ext);
-            $dest = $uploadDir . '/' . $safeName;
+            $finfo = finfo_open(FILEINFO_MIME_TYPE);
+            $mime = $finfo ? finfo_file($finfo, $file['tmp_name']) : '';
+            if ($finfo) finfo_close($finfo);
 
-            if (move_uploaded_file($file['tmp_name'], $dest)) {
-                $stmt = $db->prepare('INSERT INTO media (filename, original_name, mime_type, size) VALUES (?,?,?,?)');
-                $stmt->execute([$safeName, $file['name'], $mime, $file['size']]);
-                set_flash('success', 'File uploaded: ' . $safeName);
+            if (!isset($allowedTypes[$mime])) {
+                set_flash('error', 'Only image files are allowed (jpg, png, gif, webp).');
             } else {
-                set_flash('error', 'Failed to move uploaded file.');
+                $safeName = bin2hex(random_bytes(8)) . '.' . $allowedTypes[$mime];
+                $dest = $uploadDir . '/' . $safeName;
+                $altText = trim((string) ($_POST['alt_text'] ?? ''));
+
+                if (move_uploaded_file($file['tmp_name'], $dest)) {
+                    $stmt = $db->prepare('INSERT INTO media (filename, original_name, mime_type, size, alt_text) VALUES (?,?,?,?,?)');
+                    $stmt->execute([$safeName, $file['name'], $mime, $file['size'], $altText]);
+                    set_flash('success', 'File uploaded: ' . $safeName);
+                } else {
+                    set_flash('error', 'Failed to move uploaded file.');
+                }
             }
         }
     } else {
         set_flash('error', 'Upload error code: ' . $file['error']);
     }
+    redirect('/admin/media.php');
+}
+
+// Update alt text
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_alt_id'])) {
+    if (!verify_csrf()) {
+        set_flash('error', 'Invalid request.');
+        redirect('/admin/media.php');
+    }
+    $id = (int) $_POST['update_alt_id'];
+    $altText = trim((string) ($_POST['alt_text'] ?? ''));
+    $stmt = $db->prepare('UPDATE media SET alt_text = ? WHERE id = ?');
+    $stmt->execute([$altText, $id]);
+    set_flash('success', 'Alt text saved.');
     redirect('/admin/media.php');
 }
 
@@ -77,8 +102,11 @@ require __DIR__ . '/admin-header.php';
     <h2>Upload Image</h2>
     <form method="post" enctype="multipart/form-data">
         <?= csrf_field() ?>
-        <input type="file" name="file" accept="image/*" required>
-        <p class="help">Images only. Images only. You can also upload images directly from the image dialog in the content editor.</p>
+        <label for="media_file">Image file (jpg, png, gif, webp, max 5 MB)</label>
+        <input type="file" id="media_file" name="file" accept="image/jpeg,image/png,image/gif,image/webp" required>
+        <label for="media_alt" style="margin-top:10px;">Alt text (optional, for SEO)</label>
+        <input type="text" id="media_alt" name="alt_text" placeholder="Describe the image">
+        <p class="help">You can also upload images directly from the image dialog in the content editor.</p>
         <button type="submit" class="btn">Upload</button>
     </form>
 </div>
@@ -95,23 +123,32 @@ require __DIR__ . '/admin-header.php';
                 <th>Filename</th>
                 <th>Original</th>
                 <th>Size</th>
+                <th>Alt text</th>
                 <th>URL (copy this)</th>
                 <th></th>
             </tr>
         </thead>
         <tbody>
-            <?php foreach ($media as $m): 
-                $url = UPLOADS_URL . '/' . $m['filename'];
+            <?php foreach ($media as $m):
+                $url = rtrim(UPLOADS_URL, '/') . '/' . $m['filename'];
             ?>
             <tr>
                 <td>
-                    <?php if (str_starts_with($m['mime_type'], 'image/')): ?>
-                        <img src="<?= e($url) ?>" alt="" style="max-height:50px; max-width:80px;">
+                    <?php if (str_starts_with((string) $m['mime_type'], 'image/')): ?>
+                        <img src="<?= e($url) ?>" alt="<?= e($m['alt_text'] ?? '') ?>" style="max-height:50px; max-width:80px;">
                     <?php endif; ?>
                 </td>
                 <td><?= e($m['filename']) ?></td>
                 <td><?= e($m['original_name']) ?></td>
                 <td><?= round($m['size']/1024, 1) ?> KB</td>
+                <td>
+                    <form method="post" style="display:flex; gap:6px; align-items:center;">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="update_alt_id" value="<?= (int)$m['id'] ?>">
+                        <input type="text" name="alt_text" value="<?= e($m['alt_text'] ?? '') ?>" placeholder="Alt text" style="min-width:140px; margin:0; padding:6px 8px;">
+                        <button type="submit" class="btn btn-sm">Save</button>
+                    </form>
+                </td>
                 <td><code style="font-size:0.8rem;"><?= e($url) ?></code></td>
                 <td>
                     <form method="post" onsubmit="return confirm('Delete this file?');">

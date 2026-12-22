@@ -347,3 +347,58 @@ article.content img,
 .content [style*="font-size"] {
     line-height: 1.4;
 }
+
+/* ========== Share Buttons ========== */
+.share-buttons {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin: 20px 0 0;
+    text-align: center;
+    width: 100%;
+}
+
+.share-buttons .ats_kit {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    margin: 0 auto;
+    text-align: center;
+}
+
+/* ========== Automatic Video Ad Overlay ========== */
+.entry-content .fmads-video-ad-wrap {
+    position: relative;
+    width: 100%;
+    max-width: 854px;
+    aspect-ratio: 16 / 9;
+    margin: 20px auto;
+    background: #000;
+    overflow: hidden;
+}
+
+.entry-content .fmads-video-ad-wrap > video,
+.entry-content .fmads-video-ad-wrap > iframe,
+.entry-content .fmads-video-ad-wrap > .fmads-video-ad-slot {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+}
+
+.entry-content .fmads-video-ad-wrap > video {
+    object-fit: contain;
+    background: #000;
+}
+
+.entry-content iframe.ql-video {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    aspect-ratio: 16 / 9;
+    height: auto;
+    border: 0;
+}

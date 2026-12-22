@@ -41,12 +41,17 @@ if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
     exit;
 }
 
+if ((int) ($file['size'] ?? 0) > cms_max_upload_bytes()) {
+    http_response_code(400);
+    echo json_encode(['error' => 'The image is too large. Maximum size is 5 MB.']);
+    exit;
+}
+
 $allowed = [
-    'image/jpeg'  => 'jpg',
-    'image/png'   => 'png',
-    'image/gif'   => 'gif',
-    'image/webp'  => 'webp',
-    'image/svg+xml' => 'svg',
+    'image/jpeg' => 'jpg',
+    'image/png'  => 'png',
+    'image/gif'  => 'gif',
+    'image/webp' => 'webp',
 ];
 
 $finfo = finfo_open(FILEINFO_MIME_TYPE);
@@ -57,7 +62,7 @@ if ($finfo) {
 
 if (!isset($allowed[$mime])) {
     http_response_code(400);
-    echo json_encode(['error' => 'Only image files are allowed (jpg, png, gif, webp, svg).']);
+    echo json_encode(['error' => 'Only image files are allowed (jpg, png, gif, webp).']);
     exit;
 }
 
@@ -78,10 +83,13 @@ if (!move_uploaded_file($file['tmp_name'], $dest)) {
 }
 
 $db = get_db();
-$stmt = $db->prepare('INSERT INTO media (filename, original_name, mime_type, size) VALUES (?,?,?,?)');
-$stmt->execute([$safeName, (string) ($file['name'] ?? $safeName), $mime, (int) ($file['size'] ?? 0)]);
+ensure_media_alt_column();
+$altText = trim((string) ($_POST['alt_text'] ?? ''));
+$stmt = $db->prepare('INSERT INTO media (filename, original_name, mime_type, size, alt_text) VALUES (?,?,?,?,?)');
+$stmt->execute([$safeName, (string) ($file['name'] ?? $safeName), $mime, (int) ($file['size'] ?? 0), $altText]);
 
 echo json_encode([
     'url'      => rtrim(UPLOADS_URL, '/') . '/' . $safeName,
     'filename' => $safeName,
+    'alt'      => $altText,
 ]);

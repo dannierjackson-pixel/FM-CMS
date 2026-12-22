@@ -35,6 +35,7 @@ if ($slug === '' || $slug === 'home') {
             'description' => $content['meta_description'] ?: $content['excerpt'],
             'keywords'    => $content['meta_keywords'] ?? '',
             'og_image'    => $content['og_image'] ?? '',
+            'canonical'   => absolute_url(''),
         ];
     }
 } else {
@@ -43,7 +44,7 @@ if ($slug === '' || $slug === 'home') {
         http_response_code(404);
         $pageTitle = 'Page Not Found';
         $body = '<div class="hero"><h1>404</h1><p>Sorry, that page does not exist.</p><p><a href="' . e(url('')) . '">Return home</a></p></div>';
-        $meta = ['title' => '404 – Page Not Found'];
+        $meta = ['title' => '404 – Page Not Found', 'robots' => 'noindex, follow'];
     } else {
         $pageTitle = $content['title'];
         $body = $content['content'];
@@ -52,6 +53,7 @@ if ($slug === '' || $slug === 'home') {
             'description' => $content['meta_description'] ?: $content['excerpt'],
             'keywords'    => $content['meta_keywords'] ?? '',
             'og_image'    => $content['og_image'] ?? '',
+            'canonical'   => absolute_url($slug),
         ];
     }
 }
@@ -85,7 +87,32 @@ render_header($pageTitle, $meta);
                     <?php endif; ?>
                 </div>
             <?php endif; ?>
-            <?= render_content((string) $body) /* trusted admin content + ad shortcode */ ?>
+            <?php if (!empty($content)): ?>
+                <div class="entry-content" data-video-ad-src="<?= e(url('ad-system/serve-ad.php?zone=video&overlay=1')) ?>">
+                    <?= render_content((string) $body) /* trusted admin content + ad shortcode */ ?>
+                </div>
+                <?php
+                $shareSlug = (string) ($content['slug'] ?? '');
+                $isListingPage = in_array($shareSlug, ['recent', 'categories'], true)
+                    || stripos((string) $body, '[recent-posts]') !== false
+                    || stripos((string) $body, '[categories]') !== false;
+                if (!$isListingPage):
+                ?>
+                <div class="share-buttons">
+                    <div class="ats_kit ats_kit_size_24 ats_default_style">
+                        <a class="ats_btn_facebook"></a>
+                        <a class="ats_btn_x"></a>
+                        <a class="ats_btn_linkedin"></a>
+                        <a class="ats_btn_whatsapp"></a>
+                        <a class="ats_btn_telegram"></a>
+                        <a class="ats_dd"></a>
+                    </div>
+                    <script async src="<?= e(url('assets/scripts/widget.js')) ?>"></script>
+                </div>
+                <?php endif; ?>
+            <?php else: ?>
+                <?= render_content((string) $body) ?>
+            <?php endif; ?>
         </article>
     </main>
     <?php render_sidebar(); ?>

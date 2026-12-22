@@ -138,6 +138,71 @@ function url(string $path = ''): string {
 }
 
 /**
+ * Build a menu link that works at the site root or in a subfolder.
+ * Saved menu URLs may contain the old base path; it is removed and added again.
+ */
+function menu_url(string $url): string {
+    $url = trim($url);
+    if ($url === '') {
+        return url('');
+    }
+    if ($url[0] === '#' || preg_match('~^(https?:)?//~i', $url) || preg_match('~^(mailto:|tel:)~i', $url)) {
+        return $url;
+    }
+    $base = site_base_path();
+    if ($base !== '') {
+        if ($url === $base) {
+            return $base . '/';
+        }
+        if (str_starts_with($url, $base . '/')) {
+            $url = substr($url, strlen($base));
+        }
+    }
+    return url($url === '/' ? '' : ltrim($url, '/'));
+}
+
+/**
+ * Build a full URL from the configured site address and a site path.
+ */
+function absolute_url(string $path = ''): string {
+    $origin = '';
+    $parts = parse_url(SITE_URL ?? '');
+    if (!empty($parts['scheme']) && !empty($parts['host'])) {
+        $origin = $parts['scheme'] . '://' . $parts['host'];
+        if (!empty($parts['port'])) {
+            $origin .= ':' . $parts['port'];
+        }
+    } elseif (!empty($_SERVER['HTTP_HOST'])) {
+        $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
+        $origin = ($https ? 'https' : 'http') . '://' . $_SERVER['HTTP_HOST'];
+    }
+    return rtrim($origin, '/') . url($path);
+}
+
+/**
+ * Maximum image upload size in bytes (5 MB).
+ */
+function cms_max_upload_bytes(): int {
+    return 5 * 1024 * 1024;
+}
+
+/**
+ * Add the media.alt_text column on older installations.
+ */
+function ensure_media_alt_column(): void {
+    static $done = false;
+    if ($done) {
+        return;
+    }
+    $db = get_db();
+    $cols = $db->query('PRAGMA table_info(media)')->fetchAll(PDO::FETCH_COLUMN, 1);
+    if (!in_array('alt_text', $cols, true)) {
+        $db->exec('ALTER TABLE media ADD COLUMN alt_text TEXT DEFAULT ""');
+    }
+    $done = true;
+}
+
+/**
  * Render page/post content and expand simple shortcodes.
  *
  * [video-ad] shows one 16:9 video ad slot from the client ad server.

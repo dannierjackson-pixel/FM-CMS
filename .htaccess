@@ -12,6 +12,12 @@ RewriteCond %{REQUEST_FILENAME} -f [OR]
 RewriteCond %{REQUEST_FILENAME} -d
 RewriteRule ^ - [L]
 
+# Search results: /search
+RewriteRule ^search/?$ search.php [QSA,L]
+
+# XML sitemap: /sitemap.xml
+RewriteRule ^sitemap\.xml$ sitemap.php [L]
+
 # Category archives: /category/slug
 RewriteRule ^category/([a-zA-Z0-9\-_]+)/?$ category.php?slug=$1 [QSA,L]
 

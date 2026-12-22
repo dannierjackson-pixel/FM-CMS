@@ -69,6 +69,7 @@ $current = basename($_SERVER['PHP_SELF']);
     <a href="<?= e(url('admin/media.php')) ?>" class="<?= $current === 'media.php' ? 'active' : '' ?>">Media</a>
     <a href="<?= e(url('admin/menu.php')) ?>" class="<?= $current === 'menu.php' ? 'active' : '' ?>">Menu</a>
     <a href="<?= e(url('admin/settings.php')) ?>" class="<?= $current === 'settings.php' ? 'active' : '' ?>">Settings</a>
+    <a href="<?= e(url('admin/backup.php')) ?>" class="<?= $current === 'backup.php' ? 'active' : '' ?>">Backup</a>
     <a href="<?= e(url('ad-system/dashboard.php')) ?>" class="<?= $current === 'ad-server.php' || $current === 'server.html' ? 'active' : '' ?>">Ad Server</a>
 </nav>
 <div class="admin-wrap">

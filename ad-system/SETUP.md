@@ -138,3 +138,29 @@ Send both events to `/ad-system/stripe-webhook.php`:
 Alert emails use PHP `mail()`. On local XAMPP, email may not send until a
 mail server or SMTP setup is added. The ad pause and resume actions still run.
 Set `ADS_MAIL_FROM` or `FM_ADS_MAIL_FROM` to choose the From address.
+### CMS integration notes
+
+- **Shortcodes in pages and posts:** `[video-ad]` (16:9 video ad slot),
+  `[recent-posts]` (10 newest published posts), and `[categories]` (categories
+  with published content). The editor toolbar also has **Article Ad** for an
+  iframe to `serve-ad.php?zone=articles` and **Video Ad** for `[video-ad]`.
+- **Menu links:** the CMS `menu_url()` helper adds or removes the site base
+  path, so saved links work in `/FM-CMS/` and at a domain root.
+- **Local Windows cron:** the task `FM-CMS Ad Server Cron` runs
+  `C:\xampp\php\php.exe C:\xampp\htdocs\FM-CMS\ad-system\cron.php` every
+  5 minutes. Check it in Task Scheduler or run:
+  `schtasks /Query /TN "FM-CMS Ad Server Cron" /V /FO LIST`
+- **Email:** alert emails use PHP `mail()`. To test on XAMPP, set up a local
+  SMTP relay or change `adsSendAlertEmail()` to use SMTP. Without mail, the
+  pause/resume and other cron actions still run.
+- **Stripe:** set the test keys and webhook secret in `ads-config.php`, send
+  both `checkout.session.completed` and `payment_intent.succeeded` to
+  `/ad-system/stripe-webhook.php`, then test a small top-up and a saved card.
+  Automatic top-up cannot be checked until real Stripe keys are present.
+
+- **Automatic video ads:** public pages wrap the first embedded video in a
+  page or post with the video ad overlay. Only one automatic slot runs per
+  page. `[video-ad]` still works for a manual slot.
+- **Share buttons:** centered buttons from `assets/scripts/widget.js` show at
+  the bottom of pages and posts. Recent Posts and Categories listing pages
+  do not show them.

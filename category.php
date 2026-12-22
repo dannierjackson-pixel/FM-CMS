@@ -36,6 +36,7 @@ $pageTitle = $category['name'];
 $meta = [
     'title'       => $category['name'] . ' – ' . get_setting('site_name'),
     'description' => $category['description'] ?: 'Posts and pages in the ' . $category['name'] . ' category.',
+    'canonical'   => absolute_url('category/' . $category['slug']),
 ];
 
 render_header($pageTitle, $meta);

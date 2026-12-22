@@ -18,6 +18,8 @@ function render_header(string $pageTitle = '', array $meta = []): void {
     $desc  = $meta['description'] ?? get_setting('meta_description', '');
     $keys  = $meta['keywords'] ?? '';
     $ogImg = $meta['og_image'] ?? '';
+    $canonical = $meta['canonical'] ?? '';
+    $robots = $meta['robots'] ?? '';
 
     // CSS variables for dynamic colors
     $cssVars = "--header-bg: {$headerBg}; --header-text: {$headerText}; --header-link: {$headerLink};";
@@ -30,10 +32,13 @@ function render_header(string $pageTitle = '', array $meta = []): void {
     <title><?= e($title) ?></title>
     <?php if ($desc): ?><meta name="description" content="<?= e($desc) ?>"><?php endif; ?>
     <?php if ($keys): ?><meta name="keywords" content="<?= e($keys) ?>"><?php endif; ?>
+    <?php if ($robots): ?><meta name="robots" content="<?= e($robots) ?>"><?php endif; ?>
+    <?php if ($canonical): ?><link rel="canonical" href="<?= e($canonical) ?>"><?php endif; ?>
 
     <!-- Open Graph -->
     <meta property="og:type" content="website">
     <meta property="og:title" content="<?= e($title) ?>">
+    <?php if ($canonical): ?><meta property="og:url" content="<?= e($canonical) ?>"><?php endif; ?>
     <?php if ($desc): ?><meta property="og:description" content="<?= e($desc) ?>"><?php endif; ?>
     <?php if ($ogImg): ?><meta property="og:image" content="<?= e($ogImg) ?>"><?php endif; ?>
 
@@ -45,6 +50,7 @@ function render_header(string $pageTitle = '', array $meta = []): void {
 
     <link rel="stylesheet" href="<?= e(url('assets/css/styles.css')) ?>">
     <script src="<?= e(url('ad-system/ad-slot.js')) ?>" defer></script>
+    <script src="<?= e(url('assets/js/video-overlay.js')) ?>" defer></script>
     <style>:root { <?= $cssVars ?> }</style>
     <?php if ($logoPath): ?>
     <link rel="icon" href="<?= e($logoPath) ?>">
@@ -66,7 +72,7 @@ function render_header(string $pageTitle = '', array $meta = []): void {
     <nav>
         <ul>
             <?php foreach ($menuItems as $item): ?>
-                <li><a href="<?= e($item['url']) ?>"><?= e($item['label']) ?></a></li>
+                <li><a href="<?= e(menu_url($item['url'])) ?>"><?= e($item['label']) ?></a></li>
             <?php endforeach; ?>
         </ul>
     </nav>
