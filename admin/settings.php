@@ -23,12 +23,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'site_name', 'footer_text', 'sidebar_html',
         'header_bg', 'header_text', 'header_link', 'footer_bg',
         'ad_top_code', 'ad_sidebar_code', 'ad_sidebar_before', 'ad_sidebar_after',
-        'meta_description'
+        'meta_description', 'contact_email', 'mail_from_email', 'mail_from_name',
+        'smtp_host', 'smtp_port', 'smtp_secure', 'smtp_user'
     ];
     foreach ($keys as $k) {
         if (isset($_POST[$k])) {
             set_setting($k, $_POST[$k]);
         }
+    }
+
+    // Keep the saved SMTP password when the field is left blank.
+    if (isset($_POST['smtp_pass']) && trim((string) $_POST['smtp_pass']) !== '') {
+        set_setting('smtp_pass', trim((string) $_POST['smtp_pass']));
     }
 
     // Checkboxes
@@ -169,6 +175,47 @@ require __DIR__ . '/admin-header.php';
         <textarea id="ad_sidebar_after" name="ad_sidebar_after" rows="2"><?= e(get_setting('ad_sidebar_after')) ?></textarea>
     </div>
 
+    <div class="card">
+        <h2>Contact Form &amp; Email</h2>
+        <p class="help" style="margin-top:0;">The contact form at <code>/contact</code> sends messages to this address. Honeypot fields block bots.</p>
+
+        <label for="contact_email">Contact form recipient email</label>
+        <input type="text" id="contact_email" name="contact_email" value="<?= e(get_setting('contact_email')) ?>" placeholder="you@example.com">
+
+        <label for="mail_from_email">From email address</label>
+        <input type="text" id="mail_from_email" name="mail_from_email" value="<?= e(get_setting('mail_from_email')) ?>" placeholder="no-reply@yourdomain.com">
+
+        <label for="mail_from_name">From name</label>
+        <input type="text" id="mail_from_name" name="mail_from_name" value="<?= e(get_setting('mail_from_name')) ?>" placeholder="Site name">
+
+        <p class="help" style="margin-top:12px;">SMTP server (for real email delivery). Leave the host blank to use PHP <code>mail()</code>, which needs a local mail server on XAMPP.</p>
+
+        <div class="form-row">
+            <div>
+                <label for="smtp_host">SMTP host</label>
+                <input type="text" id="smtp_host" name="smtp_host" value="<?= e(get_setting('smtp_host')) ?>" placeholder="smtp.example.com">
+            </div>
+            <div>
+                <label for="smtp_port">SMTP port</label>
+                <input type="text" id="smtp_port" name="smtp_port" value="<?= e(get_setting('smtp_port', '587')) ?>">
+            </div>
+            <div>
+                <label for="smtp_secure">Encryption</label>
+                <select id="smtp_secure" name="smtp_secure">
+                    <?php $smtpSecure = get_setting('smtp_secure', 'tls'); ?>
+                    <option value="tls" <?= $smtpSecure === 'tls' ? 'selected' : '' ?>>TLS (port 587)</option>
+                    <option value="ssl" <?= $smtpSecure === 'ssl' ? 'selected' : '' ?>>SSL (port 465)</option>
+                    <option value="none" <?= $smtpSecure === 'none' ? 'selected' : '' ?>>None</option>
+                </select>
+            </div>
+        </div>
+
+        <label for="smtp_user">SMTP user name</label>
+        <input type="text" id="smtp_user" name="smtp_user" value="<?= e(get_setting('smtp_user')) ?>" autocomplete="off">
+
+        <label for="smtp_pass">SMTP password</label>
+        <input type="password" id="smtp_pass" name="smtp_pass" value="" autocomplete="new-password" placeholder="<?= get_setting('smtp_pass') !== '' ? 'Saved – leave blank to keep it' : '' ?>">
+    </div>
     <div class="actions">
         <button type="submit" class="btn">Save Settings</button>
     </div>

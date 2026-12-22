@@ -1173,14 +1173,30 @@ function adsSendAlertEmail(string $to, string $subject, string $bodyHtml): bool
         $from = 'no-reply@' . $host;
     }
 
+    $html = '<!doctype html><html><body style="font-family:Arial,sans-serif;font-size:14px;color:#333;">'
+        . $bodyHtml . '</body></html>';
+
+    if (ADS_SMTP_HOST !== '') {
+        $mailer = __DIR__ . '/../includes/mailer.php';
+        if (is_file($mailer)) {
+            require_once $mailer;
+            return fm_smtp_send([
+                'host'       => ADS_SMTP_HOST,
+                'port'       => ADS_SMTP_PORT,
+                'secure'     => ADS_SMTP_SECURE,
+                'user'       => ADS_SMTP_USER,
+                'pass'       => ADS_SMTP_PASS,
+                'from_email' => $from,
+                'from_name'  => 'FM Ad Server',
+            ], $to, $subject, $html);
+        }
+    }
+
     $headers = [
         'From: FM Ad Server <' . $from . '>',
         'MIME-Version: 1.0',
         'Content-Type: text/html; charset=UTF-8',
     ];
-
-    $html = '<!doctype html><html><body style="font-family:Arial,sans-serif;font-size:14px;color:#333;">'
-        . $bodyHtml . '</body></html>';
 
     return @mail($to, $subject, $html, implode("\r\n", $headers));
 }

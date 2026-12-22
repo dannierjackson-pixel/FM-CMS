@@ -21,5 +21,12 @@ RewriteRule ^sitemap\.xml$ sitemap.php [L]
 # Category archives: /category/slug
 RewriteRule ^category/([a-zA-Z0-9\-_]+)/?$ category.php?slug=$1 [QSA,L]
 
+# Posts by month: /archive and /archive/YYYY-MM
+RewriteRule ^archive/?$ archive.php [QSA,L]
+RewriteRule ^archive/([0-9]{4}-[0-9]{2})/?$ archive.php?month=$1 [QSA,L]
+
+# Contact form: /contact
+RewriteRule ^contact/?$ contact.php [QSA,L]
+
 # Route everything else to index.php?slug=...
 RewriteRule ^([a-zA-Z0-9\-_]+)/?$ index.php?slug=$1 [QSA,L]

@@ -258,7 +258,9 @@ function render_recent_posts(int $limit = 10): string {
         }
         $html .= '</article>';
     }
-    return $html . '</div>';
+    $html .= '</div>';
+    $html .= '<p class="post-archive-link" style="margin-top:12px;"><a href="' . e(url('archive')) . '">Browse posts by month</a></p>';
+    return $html;
 }
 
 /**
@@ -317,6 +319,37 @@ function get_flash(): ?array {
     return null;
 }
 
+/**
+ * ========== Post archive ==========
+ */
+
+/**
+ * Months that hold at least one published post. Newest month first.
+ */
+function get_post_months(): array {
+    $db = get_db();
+    return $db->query('SELECT strftime("%Y-%m", created_at) AS month, COUNT(*) AS post_count
+                       FROM content
+                       WHERE type = "post" AND status = "published"
+                       GROUP BY month
+                       ORDER BY month DESC')->fetchAll();
+}
+
+/**
+ * Published posts from one month (format YYYY-MM). Newest post first.
+ */
+function get_posts_by_month(string $month, int $limit = 100): array {
+    $db = get_db();
+    $stmt = $db->prepare('SELECT id, title, slug, excerpt, created_at
+                          FROM content
+                          WHERE type = "post" AND status = "published"
+                            AND strftime("%Y-%m", created_at) = ?
+                          ORDER BY created_at DESC LIMIT ?');
+    $stmt->bindValue(1, $month);
+    $stmt->bindValue(2, $limit, PDO::PARAM_INT);
+    $stmt->execute();
+    return $stmt->fetchAll();
+}
 /**
  * ========== Categories ==========
  */

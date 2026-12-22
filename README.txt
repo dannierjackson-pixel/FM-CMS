@@ -93,6 +93,26 @@ open /ad-system/cron.php?key=YOUR_KEY in a browser every 5 minutes.
 
 See ad-system/SETUP.md for email and Stripe setup.
 
+POSTS BY MONTH
+--------------
+The Recent Posts page has a "Browse posts by month" link to /archive.
+/archive lists only the months that hold published posts, grouped by year.
+Click a month (/archive/YYYY-MM) to see the posts from that month.
+
+CONTACT FORM
+------------
+The contact form is at /contact. Add a menu link to /contact in Admin > Menu.
+Set the recipient email under Admin > Settings > Contact Form & Email.
+The form has a hidden honeypot field and a time trap. Bots that fill the field
+or send too fast get a normal thank-you message, but no email is sent.
+
+EMAIL SENDING (SMTP)
+--------------------
+Add SMTP details in Admin > Settings > Contact Form & Email to send contact
+messages through a real mail server. Without an SMTP host, the CMS uses PHP
+mail(). Ad server alert emails use ADS_SMTP_HOST, ADS_SMTP_PORT,
+ADS_SMTP_SECURE, ADS_SMTP_USER and ADS_SMTP_PASS in ads-config.local.php.
+
 CREDITS
 -------
 Created for Family Market by Dannie Jackson (Kentucky).

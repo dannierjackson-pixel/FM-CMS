@@ -97,6 +97,16 @@ define('STRIPE_WEBHOOK_SECRET', getenv('FM_ADS_STRIPE_WEBHOOK_SECRET') ?: '');
 define('ADS_MAIL_FROM', getenv('FM_ADS_MAIL_FROM') ?: 'mynetsocial@protonmail.com');
 
 /**
+ * Optional SMTP server for alert emails. Leave ADS_SMTP_HOST blank to use PHP mail().
+ * Example: smtp.example.com, port 587, secure 'tls', with a user name and password.
+ */
+define('ADS_SMTP_HOST', getenv('FM_ADS_SMTP_HOST') ?: '');
+define('ADS_SMTP_PORT', (int) (getenv('FM_ADS_SMTP_PORT') ?: 587));
+define('ADS_SMTP_SECURE', getenv('FM_ADS_SMTP_SECURE') ?: 'tls');
+define('ADS_SMTP_USER', getenv('FM_ADS_SMTP_USER') ?: '');
+define('ADS_SMTP_PASS', getenv('FM_ADS_SMTP_PASS') ?: '');
+
+/**
  * Optional key for running cron.php from a browser:
  *   /ad-system/cron.php?key=YOUR_KEY
  * Command-line runs need no key. Leave blank to block browser runs.

@@ -183,3 +183,17 @@ Set `ADS_MAIL_FROM` or `FM_ADS_MAIL_FROM` to choose the From address.
 - **Share buttons:** centered buttons from `assets/scripts/widget.js` show at
   the bottom of pages and posts. Recent Posts and Categories listing pages
   do not show them.
+
+### Posts by month, contact form and SMTP
+
+- `/archive` lists only months that hold published posts, grouped by year.
+  `/archive/YYYY-MM` lists the posts from that month. The Recent Posts block
+  links to `/archive`.
+- `/contact` shows a contact form with a hidden honeypot field and a time
+  trap. Spam bots get a normal thank-you page, but no email is sent. Set the
+  recipient in Admin > Settings > Contact Form & Email.
+- Real email: set the SMTP host, port, encryption, user name and password in
+  Admin > Settings for the contact form. For ad server alert emails, set
+  `ADS_SMTP_HOST`, `ADS_SMTP_PORT`, `ADS_SMTP_SECURE`, `ADS_SMTP_USER` and
+  `ADS_SMTP_PASS` in the ignored `ads-config.local.php` file. Leave the host
+  blank to use PHP `mail()`.
