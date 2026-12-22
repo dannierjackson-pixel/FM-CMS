@@ -54,6 +54,7 @@ function attempt_login(string $username, string $password): bool {
         $_SESSION['admin_username'] = $user['username'];
         // Regenerate session ID for security
         session_regenerate_id(true);
+        cms_audit_log('admin_login', 'CMS admin signed in.');
         return true;
     }
     return false;
@@ -63,6 +64,10 @@ function attempt_login(string $username, string $password): bool {
  * Logout
  */
 function admin_logout(): void {
+    if (is_admin_logged_in()) {
+        cms_audit_log('admin_logout', 'CMS admin signed out.');
+    }
+
     $_SESSION = [];
     if (ini_get('session.use_cookies')) {
         $params = session_get_cookie_params();

@@ -39,6 +39,19 @@ $notice        = '';
 $displayName = (string) $account['display_name'];
 $websiteUrl  = (string) ($account['website_url'] ?? '');
 
+$hasWeeklySetting = false;
+try {
+    $hasWeeklySetting = adsColumnExists($pdo, 'users', 'weekly_summary_enabled');
+} catch (Throwable $e) {
+    $hasWeeklySetting = false;
+}
+$weeklySummaryEnabled = true;
+if ($hasWeeklySetting) {
+    $weeklyStmt = $pdo->prepare('SELECT weekly_summary_enabled FROM users WHERE id = :id LIMIT 1');
+    $weeklyStmt->execute(['id' => $userId]);
+    $weeklySummaryEnabled = (int) $weeklyStmt->fetchColumn() === 1;
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $form = (string) ($_POST['form'] ?? '');
 
@@ -124,22 +137,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($form === 'profile') {
         $displayName = trim((string) ($_POST['display_name'] ?? ''));
         $websiteUrl  = trim((string) ($_POST['website_url'] ?? ''));
+        $weeklySummaryEnabled = !empty($_POST['weekly_summary_enabled']);
 
         if ($displayName === '' || mb_strlen($displayName) > 100) {
             $profileError = 'Enter a name of 1–100 characters.';
         } elseif ($websiteUrl !== '' && !isValidHttpUrl($websiteUrl)) {
             $profileError = 'Enter a website URL starting with http:// or https://, or leave it blank.';
         } else {
-            $update = $pdo->prepare(
-                'UPDATE users
-                 SET display_name = :name, website_url = :website
-                 WHERE id = :id'
-            );
-            $update->execute([
+            $updateSql = 'UPDATE users SET display_name = :name, website_url = :website';
+            $updateParams = [
                 'name'    => $displayName,
                 'website' => $websiteUrl !== '' ? $websiteUrl : null,
                 'id'      => $userId,
-            ]);
+            ];
+            if ($hasWeeklySetting) {
+                $updateSql .= ', weekly_summary_enabled = :weekly';
+                $updateParams['weekly'] = $weeklySummaryEnabled ? 1 : 0;
+            }
+            $updateSql .= ' WHERE id = :id';
+            $update = $pdo->prepare($updateSql);
+            $update->execute($updateParams);
 
             $account['display_name'] = $displayName;
             $account['website_url']  = $websiteUrl !== '' ? $websiteUrl : null;
@@ -200,6 +217,15 @@ $lastTopupAt  = (string) ($wallet['last_topup_at'] ?? '');
 $isActive     = $account['status'] === 'active';
 $website      = (string) ($account['website_url'] ?? '');
 $signupIp     = (string) ($account['registration_ip'] ?? '');
+
+$receiptsStmt = $pdo->prepare(
+    "SELECT id, amount_cents, currency, transaction_type, description, created_at
+     FROM wallet_transactions
+     WHERE user_id = :id AND transaction_type IN ('top_up', 'refund', 'adjustment')
+     ORDER BY id DESC LIMIT 20"
+);
+$receiptsStmt->execute(['id' => $userId]);
+$receipts = $receiptsStmt->fetchAll();
 
 $pricing           = adsPricing($pdo);
 $lowWalletCents    = max(0, (int) ($pricing['wallet_low_alert_cents'] ?? 500));
@@ -364,6 +390,30 @@ require __DIR__ . '/header.php';
         <?php endif; ?>
     </div>
 
+    <h2>Receipts</h2>
+    <div class="card">
+        <?php if (!$receipts): ?>
+            <p class="note">No receipts yet. Receipts appear here after a wallet top-up, refund or adjustment.</p>
+        <?php else: ?>
+            <table>
+                <thead>
+                    <tr><th>Receipt</th><th>Date</th><th>Type</th><th>Amount</th><th>Description</th></tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($receipts as $receipt): ?>
+                        <tr>
+                            <td><a href="receipt.php?id=<?= (int) $receipt['id'] ?>">FM-ADS-<?= str_pad((string) $receipt['id'], 6, '0', STR_PAD_LEFT) ?></a></td>
+                            <td><?= h((string) $receipt['created_at']) ?></td>
+                            <td><?= h((string) $receipt['transaction_type']) ?></td>
+                            <td>$<?= h(dollarsFromCents((int) $receipt['amount_cents'])) ?> <?= h((string) $receipt['currency']) ?></td>
+                            <td><?= h((string) ($receipt['description'] ?? '')) ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        <?php endif; ?>
+    </div>
+
     <h2>Update details</h2>
 
     <?php if ($profileError !== ''): ?>
@@ -383,6 +433,13 @@ require __DIR__ . '/header.php';
         <input id="website_url" type="url" name="website_url" maxlength="2048"
                placeholder="https://example.com" autocomplete="url"
                value="<?= h($websiteUrl) ?>">
+
+        <?php if ($hasWeeklySetting): ?>
+            <label style="display:flex;gap:8px;align-items:center;margin-bottom:12px;">
+                <input type="checkbox" name="weekly_summary_enabled" value="1" <?= $weeklySummaryEnabled ? 'checked' : '' ?>>
+                Send me a weekly performance summary email
+            </label>
+        <?php endif; ?>
 
         <button type="submit">Save details</button>
     </form>

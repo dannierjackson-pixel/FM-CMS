@@ -39,6 +39,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($stmt->rowCount() === 1) {
         $message = 'Ad updated.';
+        adsAuditLog($pdo, 'ad_' . $action, 'Ad #' . (int) $adId . ' was ' . ($action === 'approve' ? 'approved' : 'rejected') . '.', (int) $admin['id']);
 
         try {
             $ownerStmt = $pdo->prepare(
@@ -145,6 +146,15 @@ require __DIR__ . '/header.php';
                         <?= h((string) $ad['destination_url']) ?>
                     </a>
                 </p>
+
+                <div class="note" style="margin:8px 0;">
+                    <strong>Review checklist:</strong>
+                    <ul style="margin:4px 0 8px 18px;">
+                        <?php foreach (adsAdSafetyChecklist($ad) as $check): ?>
+                            <li><?= $check['ok'] ? 'OK' : 'CHECK' ?> — <?= h($check['label']) ?>: <?= h($check['detail']) ?></li>
+                        <?php endforeach; ?>
+                    </ul>
+                </div>
 
                 <?php foreach (['approve', 'reject'] as $action): ?>
                     <form method="post" style="display:inline">

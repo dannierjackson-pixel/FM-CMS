@@ -92,6 +92,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     (int) $expiryAlertDays,
                     (int) $walletLowCents
                 );
+                adsAuditLog($pdo, 'pricing_update', 'Updated ad prices and alert levels.', (int) $admin['id']);
 
                 header('Location: admin-pricing.php?saved=1');
                 exit;

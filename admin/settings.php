@@ -44,7 +44,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $finfo = finfo_open(FILEINFO_MIME_TYPE);
         $mime = finfo_file($finfo, $file['tmp_name']);
         finfo_close($finfo);
-        $allowed = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/svg+xml'];
+        $allowed = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
         if (in_array($mime, $allowed)) {
             $ext = pathinfo($file['name'], PATHINFO_EXTENSION);
             $safeName = 'logo-' . bin2hex(random_bytes(4)) . '.' . strtolower($ext);
@@ -70,6 +70,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         set_setting('logo_path', '');
     }
 
+    cms_audit_log('settings_update', 'Saved site settings.');
     set_flash('success', 'Settings saved.');
     redirect('/admin/settings.php');
 }
@@ -113,7 +114,7 @@ require __DIR__ . '/admin-header.php';
         <?php endif; ?>
         <label for="logo">Upload new logo</label>
         <input type="file" id="logo" name="logo" accept="image/*">
-        <p class="help">Recommended: transparent PNG or SVG, max height ~50–60 px.</p>
+        <p class="help">Recommended: transparent PNG, max height ~50–60 px. SVG files are not allowed.</p>
     </div>
 
     <div class="card">

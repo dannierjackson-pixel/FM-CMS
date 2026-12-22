@@ -606,3 +606,40 @@ function count_category_content(int $categoryId): int {
     $stmt->execute([$categoryId]);
     return (int)$stmt->fetchColumn();
 }
+
+/**
+ * Create the CMS admin audit log table when it is missing.
+ */
+function cms_ensure_audit_table(): void {
+    $db = get_db();
+    $db->exec(
+        "CREATE TABLE IF NOT EXISTS admin_audit_log (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            admin_id INTEGER,
+            action TEXT NOT NULL,
+            details TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL
+        )"
+    );
+}
+
+/**
+ * Record one CMS admin action in the audit log.
+ */
+function cms_audit_log(string $action, string $details = ''): void {
+    try {
+        cms_ensure_audit_table();
+        $db = get_db();
+        $stmt = $db->prepare(
+            'INSERT INTO admin_audit_log (admin_id, action, details, created_at) VALUES (?, ?, ?, ?)'
+        );
+        $stmt->execute([
+            isset($_SESSION['admin_id']) ? (int) $_SESSION['admin_id'] : null,
+            substr($action, 0, 64),
+            substr($details, 0, 1000),
+            date('Y-m-d H:i:s'),
+        ]);
+    } catch (Throwable $e) {
+        error_log('CMS audit log failed: ' . $e->getMessage());
+    }
+}

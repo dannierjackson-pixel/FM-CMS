@@ -200,3 +200,89 @@ CREDITS
 Created for Family Market by Dannie Jackson (Kentucky).
 Layout inspired by the original Family Market landing page design.
 Version 1.0.0
+
+AD SERVER INSTALL AND UPGRADE
+-----------------------------
+See ad-system/SETUP.md for full setup steps.
+1. Create an empty MySQL/MariaDB database and set the database details in
+   ad-system/ads-config.php or ad-system/ads-config.local.php.
+2. Open /ad-system/install.php in the browser.
+   - On a fresh install, it creates the tables and the first admin account.
+   - After the first admin exists, the page requires an admin sign-in and
+     works as a database updater. Existing ads, users and wallet data stay.
+3. Sign in at /ad-system/login.php. Open Admin > Health and check each row.
+
+AD SERVER ACCOUNT SECURITY
+--------------------------
+- Login limit: 10 tries per IP and 5 tries per account email in 15 minutes.
+- Sign-up limit: 5 new accounts per IP per hour.
+- Forgot password: use the link on the ad server sign-in page. The one-time
+  reset link expires in 1 hour. The reply is always the same, so the page does
+  not reveal if an email has an account.
+
+AD SERVER HEALTH AND CRON ALERTS
+--------------------------------
+The cron job writes its last run time, status and error to a small status file.
+Admin > Health shows database checks, cron status, folder write access and a
+test email button. If the cron fails or is more than 15 minutes late, the server
+emails the admin address (at most once every 6 hours). See SETUP.md for the
+cron command and health check details.
+
+AD SERVER BILLING AND RECEIPTS
+------------------------------
+Admin > Billing lets an admin add or remove wallet funds with a note, record a
+refund, list failed automatic top-ups and set a retry for the next cron run.
+Every top-up, refund and adjustment has a printable receipt. Advertisers see
+their own receipts on My account and can turn the weekly summary email on or
+off under Update details.
+
+AD DESTINATION URL SAFETY
+-------------------------
+Ad destination links must be public http or https addresses. Local and private
+network hosts, URLs with a user name or password, and invalid links are blocked.
+Plain http, shortener links and direct IP addresses show warnings. The pending
+ad review page and ad page show a review checklist.
+
+ADMIN AUDIT LOGS
+----------------
+- Ad server: Admin > Audit log shows ad review, advertiser status changes,
+  pricing changes, wallet adjustments, refunds, automatic top-up retries,
+  test email and database upgrades.
+- CMS: Admin > Audit log shows admin sign-in, sign-out, password changes,
+  settings saves and contact message deletes. Admin > Password changes the CMS
+  admin password.
+
+SECURITY HEADERS AND UPLOADS
+----------------------------
+The root .htaccess adds X-Content-Type-Options, Referrer-Policy,
+Permissions-Policy and HSTS for HTTPS. It does not add X-Frame-Options, so
+cross-site ad iframes keep working. CMS uploads and the logo setting allow only
+JPG, PNG, GIF and WebP. SVG uploads are disabled.
+
+ADVERTISER REPORTS
+------------------
+The Reports page shows 7, 30 or 90 day ranges, totals, a per-zone breakdown,
+spend per ad, budget left and budget pacing. The weekly summary email is sent
+on Mondays to active advertisers with ads unless they turn it off.
+
+AUTOMATED CHECKS
+----------------
+Run php tests/run-tests.php to check money math, budgets, end dates, state
+targeting, destination URL safety, rate limits, the review checklist and SQL
+file execution. GitHub Actions runs PHP syntax checks and these tests on every
+push and pull request.
+
+BACKUP AND RESTORE
+------------------
+Admin > Backup downloads one ZIP with data/cms.sqlite, uploads/, ad-uploads/ and
+ad-database.sql. To restore:
+1. Save a copy of the backup ZIP away from the web root.
+2. Stop site changes or use a maintenance window.
+3. Put data/cms.sqlite back in the data/ folder (keep it writable by PHP).
+4. Extract uploads/ and ad-uploads/ back to their folders.
+5. Import ad-database.sql into the ad server database (for example with
+   phpMyAdmin, or: mysql -u root fmcms_ads < ad-database.sql).
+6. Keep SMTP passwords and Stripe keys in the local config files; they are not
+   in the backup ZIP.
+7. Sign in to admin and check Admin > Settings, Admin > Audit log and
+   /ad-system/admin-health.php. Test a restore on a local copy first.

@@ -12,6 +12,7 @@ SET SESSION sql_mode = '';
 -- users: automatic top-up fields
 -- ---------------------------------------------------------------------------
 ALTER TABLE `users`
+  ADD COLUMN IF NOT EXISTS `weekly_summary_enabled` TINYINT(1) NOT NULL DEFAULT 1,
   ADD COLUMN IF NOT EXISTS `auto_reload_enabled` TINYINT(1) NOT NULL DEFAULT 0,
   ADD COLUMN IF NOT EXISTS `auto_reload_amount_cents` INT UNSIGNED NOT NULL DEFAULT 0,
   ADD COLUMN IF NOT EXISTS `stripe_customer_id` VARCHAR(191) NULL DEFAULT NULL,
@@ -119,3 +120,29 @@ GROUP BY `ad_id`, DATE(`created_at`)
 ON DUPLICATE KEY UPDATE
   `impressions` = VALUES(`impressions`),
   `clicks` = VALUES(`clicks`);
+
+-- ---------------------------------------------------------------------------
+-- password_resets and ad_admin_audit
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `password_resets` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `user_id` BIGINT UNSIGNED NOT NULL,
+  `token_hash` CHAR(64) NOT NULL,
+  `expires_at` DATETIME NOT NULL,
+  `used_at` DATETIME NULL DEFAULT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_reset_token` (`token_hash`),
+  KEY `idx_reset_user` (`user_id`),
+  KEY `idx_reset_expires` (`expires_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `ad_admin_audit` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `admin_user_id` BIGINT UNSIGNED NULL DEFAULT NULL,
+  `action` VARCHAR(64) NOT NULL,
+  `details` VARCHAR(1000) NOT NULL DEFAULT '',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_ad_audit_created` (`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

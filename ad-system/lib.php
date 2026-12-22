@@ -1902,11 +1902,19 @@ function adsSendWeeklySummaries(PDO $pdo): int
     $startDate = date('Y-m-d', strtotime('today -6 days'));
     $endDate = date('Y-m-d');
 
+    $weeklyFilter = '';
+    try {
+        if (adsColumnExists($pdo, 'users', 'weekly_summary_enabled')) {
+            $weeklyFilter = ' AND u.weekly_summary_enabled = 1';
+        }
+    } catch (Throwable $e) {
+        $weeklyFilter = '';
+    }
     try {
         $stmt = $pdo->query(
             "SELECT u.id, u.email, u.display_name
              FROM users AS u
-             WHERE u.status = 'active'
+             WHERE u.status = 'active'" . $weeklyFilter . "
                AND EXISTS (SELECT 1 FROM ads AS a WHERE a.owner_user_id = u.id)"
         );
         $users = $stmt->fetchAll();
@@ -2234,4 +2242,526 @@ function adsProcessAutoReloads(PDO $pdo): int
     }
 
     return $charged;
+}
+
+// ---------------------------------------------------------------------------
+// Rate limits, URL safety, audit log, password resets, cron status and health
+// ---------------------------------------------------------------------------
+
+function adsRateLimitFile(): string
+{
+    return rtrim(sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR . 'fmcms-ads-throttle.json';
+}
+
+/** @return array<string, list<int>> */
+function adsRateLimitData(): array
+{
+    $raw = @file_get_contents(adsRateLimitFile());
+    $data = json_decode($raw ?: '[]', true);
+    return is_array($data) ? $data : [];
+}
+
+/** @param array<string, list<int>> $data */
+function adsRateLimitSave(array $data): void
+{
+    @file_put_contents(adsRateLimitFile(), json_encode($data), LOCK_EX);
+}
+
+/** Seconds until the bucket is allowed again, or 0 when not blocked. */
+function adsRateLimitBlockedFor(string $bucket, int $max, int $window): int
+{
+    $now = time();
+    $data = adsRateLimitData();
+    $entries = array_values(array_filter(
+        array_map('intval', $data[$bucket] ?? []),
+        static fn(int $ts): bool => $ts > $now - $window
+    ));
+    $data[$bucket] = $entries;
+    adsRateLimitSave($data);
+    if (count($entries) >= $max) {
+        return max(1, ((int) $entries[0] + $window) - $now);
+    }
+    return 0;
+}
+
+function adsRateLimitRecord(string $bucket, int $window = 86400): void
+{
+    $now = time();
+    $data = adsRateLimitData();
+    foreach ($data as $key => $entries) {
+        $data[$key] = array_values(array_filter(
+            array_map('intval', (array) $entries),
+            static fn(int $ts): bool => $ts > $now - 86400
+        ));
+        if (!$data[$key]) {
+            unset($data[$key]);
+        }
+    }
+    $data[$bucket][] = $now;
+    $data[$bucket] = array_slice($data[$bucket], -100);
+    adsRateLimitSave($data);
+}
+
+function adsRateLimitClear(string $bucket): void
+{
+    $data = adsRateLimitData();
+    unset($data[$bucket]);
+    adsRateLimitSave($data);
+}
+
+/**
+ * Reject URLs that are not public http(s) addresses.
+ * Returns an error message, or null when the URL is allowed.
+ */
+function adsDestinationUrlError(string $url): ?string
+{
+    if (!isValidHttpUrl($url)) {
+        return 'Enter a valid http or https destination URL (up to 2048 characters).';
+    }
+    $parts = parse_url($url);
+    if (!is_array($parts)) {
+        return 'Enter a valid destination URL.';
+    }
+    if (isset($parts['user']) || isset($parts['pass'])) {
+        return 'The destination URL cannot include a user name or password.';
+    }
+    $host = strtolower(trim((string) ($parts['host'] ?? ''), '[]'));
+    if ($host === '' || str_contains($host, '%') || str_contains($host, ' ')) {
+        return 'Enter a valid destination URL.';
+    }
+    $localNames = ['localhost', 'localhost.localdomain', 'ip6-localhost'];
+    $localEndings = ['.localhost', '.local', '.internal', '.home.arpa'];
+    if (in_array($host, $localNames, true)) {
+        return 'Use a public website address, not a local or private network address.';
+    }
+    foreach ($localEndings as $ending) {
+        if (str_ends_with($host, $ending)) {
+            return 'Use a public website address, not a local or private network address.';
+        }
+    }
+    $ip = filter_var($host, FILTER_VALIDATE_IP);
+    if ($ip !== false) {
+        if (filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
+            return 'Use a public website address, not a local or private network address.';
+        }
+        return null;
+    }
+    if (!str_contains($host, '.')) {
+        return 'Enter the full website address, for example https://example.com.';
+    }
+    return null;
+}
+
+/** @return list<string> */
+function adsDestinationWarnings(string $url): array
+{
+    $warnings = [];
+    if (!isValidHttpUrl($url)) {
+        return ['The destination URL is not valid.'];
+    }
+    $parts = parse_url($url);
+    $scheme = strtolower((string) ($parts['scheme'] ?? ''));
+    $host = strtolower(trim((string) ($parts['host'] ?? ''), '[]'));
+    if ($scheme !== 'https') {
+        $warnings[] = 'The link uses plain http, not https.';
+    }
+    $shorteners = [
+        'bit.ly', 'tinyurl.com', 't.co', 'goo.gl', 'is.gd', 'ow.ly', 'buff.ly',
+        'rebrand.ly', 'cutt.ly', 'shorturl.at', 'rb.gy', 'tiny.cc', 'bit.do',
+        'tr.im', 'v.gd', 'lnkd.in',
+    ];
+    if (in_array($host, $shorteners, true)) {
+        $warnings[] = 'The link uses a URL shortener (' . $host . '). Check where it really goes.';
+    }
+    if (filter_var($host, FILTER_VALIDATE_IP) !== false) {
+        $warnings[] = 'The link points directly to an IP address.';
+    }
+    return $warnings;
+}
+
+/** @return list<array{ok: bool, label: string, detail: string}> */
+function adsAdSafetyChecklist(array $ad): array
+{
+    $items = [];
+    $url = (string) ($ad['destination_url'] ?? '');
+    $urlError = adsDestinationUrlError($url);
+    $items[] = [
+        'ok' => $urlError === null,
+        'label' => 'Destination link',
+        'detail' => $urlError ?? 'Public http(s) address.',
+    ];
+    foreach (adsDestinationWarnings($url) as $warning) {
+        $items[] = ['ok' => false, 'label' => 'Link warning', 'detail' => $warning];
+    }
+
+    $type = (string) ($ad['ad_type'] ?? 'image');
+    $media = $type === 'video' ? (string) ($ad['video_path'] ?? '') : (string) ($ad['image_path'] ?? '');
+    $mediaOk = $media !== '' && is_file(__DIR__ . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $media));
+    $items[] = [
+        'ok' => $mediaOk,
+        'label' => $type === 'video' ? 'Video file' : 'Image file',
+        'detail' => $mediaOk ? 'Media file is present.' : 'Media file is missing.',
+    ];
+    if ($type === 'video') {
+        $duration = (int) ($ad['duration_seconds'] ?? 0);
+        $items[] = [
+            'ok' => $duration >= 1 && $duration <= 60,
+            'label' => 'Video length',
+            'detail' => $duration >= 1 && $duration <= 60 ? $duration . ' seconds.' : 'Video length is not 1 to 60 seconds.',
+        ];
+    }
+    $alt = trim((string) ($ad['alt_text'] ?? ''));
+    $items[] = [
+        'ok' => $alt !== '',
+        'label' => 'Alt text',
+        'detail' => $alt !== '' ? 'Alt text is set.' : 'No alt text.',
+    ];
+    return $items;
+}
+
+function adsEnsureAuditTable(PDO $pdo): void
+{
+    static $done = false;
+    if ($done) {
+        return;
+    }
+    $pdo->exec(
+        "CREATE TABLE IF NOT EXISTS ad_admin_audit (
+            id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+            admin_user_id BIGINT UNSIGNED NULL DEFAULT NULL,
+            action VARCHAR(64) NOT NULL,
+            details VARCHAR(1000) NOT NULL DEFAULT '',
+            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (id),
+            KEY idx_ad_audit_created (created_at)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
+    );
+    $done = true;
+}
+
+function adsAuditLog(PDO $pdo, string $action, string $details = '', ?int $adminId = null): void
+{
+    try {
+        adsEnsureAuditTable($pdo);
+        if ($adminId === null) {
+            $adminId = isset($_SESSION['user_id']) ? (int) $_SESSION['user_id'] : null;
+        }
+        $stmt = $pdo->prepare(
+            'INSERT INTO ad_admin_audit (admin_user_id, action, details) VALUES (:admin_id, :action, :details)'
+        );
+        $stmt->execute([
+            'admin_id' => $adminId && $adminId > 0 ? $adminId : null,
+            'action' => mb_substr($action, 0, 64),
+            'details' => mb_substr($details, 0, 1000),
+        ]);
+    } catch (Throwable $e) {
+        error_log('Ad audit log failed: ' . $e->getMessage());
+    }
+}
+
+/** @return list<string> */
+function adsAdminEmails(PDO $pdo): array
+{
+    $recipients = [];
+    foreach (preg_split('/[,;\s]+/', (string) ADS_ADMIN_EMAIL) ?: [] as $email) {
+        $email = trim($email);
+        if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $recipients[$email] = true;
+        }
+    }
+    if ($recipients === []) {
+        try {
+            $stmt = $pdo->query("SELECT email FROM users WHERE role = 'admin' AND status = 'active'");
+            foreach ($stmt->fetchAll() as $row) {
+                $email = trim((string) ($row['email'] ?? ''));
+                if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                    $recipients[$email] = true;
+                }
+            }
+        } catch (Throwable $e) {
+            error_log('Admin email lookup failed: ' . $e->getMessage());
+        }
+    }
+    return array_keys($recipients);
+}
+
+function adsEnsurePasswordResetsTable(PDO $pdo): void
+{
+    static $done = false;
+    if ($done) {
+        return;
+    }
+    $pdo->exec(
+        "CREATE TABLE IF NOT EXISTS password_resets (
+            id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+            user_id BIGINT UNSIGNED NOT NULL,
+            token_hash CHAR(64) NOT NULL,
+            expires_at DATETIME NOT NULL,
+            used_at DATETIME NULL DEFAULT NULL,
+            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (id),
+            UNIQUE KEY uq_reset_token (token_hash),
+            KEY idx_reset_user (user_id),
+            KEY idx_reset_expires (expires_at)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
+    );
+    $done = true;
+}
+
+function adsCreatePasswordReset(PDO $pdo, int $userId): string
+{
+    adsEnsurePasswordResetsTable($pdo);
+    $token = bin2hex(random_bytes(32));
+    $hash = hash('sha256', $token);
+    $expires = date('Y-m-d H:i:s', time() + 3600);
+    $pdo->prepare('DELETE FROM password_resets WHERE user_id = :uid')->execute(['uid' => $userId]);
+    $stmt = $pdo->prepare(
+        'INSERT INTO password_resets (user_id, token_hash, expires_at) VALUES (:uid, :hash, :expires)'
+    );
+    $stmt->execute(['uid' => $userId, 'hash' => $hash, 'expires' => $expires]);
+    return $token;
+}
+
+/** @return array<string, mixed>|null */
+function adsPasswordResetLookup(PDO $pdo, string $token): ?array
+{
+    $token = trim($token);
+    if ($token === '' || !preg_match('/^[a-f0-9]{64}$/', $token)) {
+        return null;
+    }
+    adsEnsurePasswordResetsTable($pdo);
+    $hash = hash('sha256', $token);
+    $stmt = $pdo->prepare(
+        "SELECT r.id, r.user_id, r.expires_at, u.email, u.display_name, u.status
+         FROM password_resets AS r
+         JOIN users AS u ON u.id = r.user_id
+         WHERE r.token_hash = :hash AND r.used_at IS NULL
+           AND r.expires_at >= NOW() AND u.status = 'active'
+         LIMIT 1"
+    );
+    $stmt->execute(['hash' => $hash]);
+    $row = $stmt->fetch();
+    return $row ?: null;
+}
+
+function adsConsumePasswordReset(PDO $pdo, int $resetId, int $userId, string $newPassword): bool
+{
+    if ($resetId < 1 || $userId < 1 || strlen($newPassword) < 12) {
+        return false;
+    }
+    try {
+        $pdo->beginTransaction();
+        $upd = $pdo->prepare('UPDATE users SET password_hash = :hash WHERE id = :id AND status = :status');
+        $upd->execute([
+            'hash' => password_hash($newPassword, PASSWORD_DEFAULT),
+            'id' => $userId,
+            'status' => 'active',
+        ]);
+        if ($upd->rowCount() !== 1) {
+            $pdo->rollBack();
+            return false;
+        }
+        $pdo->prepare('UPDATE password_resets SET used_at = NOW() WHERE id = :id AND user_id = :uid')
+            ->execute(['id' => $resetId, 'uid' => $userId]);
+        $pdo->prepare('DELETE FROM password_resets WHERE user_id = :uid AND id <> :id')
+            ->execute(['uid' => $userId, 'id' => $resetId]);
+        $pdo->commit();
+        return true;
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        error_log('Password reset failed: ' . $e->getMessage());
+        return false;
+    }
+}
+
+function adsCronStatusFile(): string
+{
+    return rtrim(sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR . 'fmcms-ads-cron-status.json';
+}
+
+/** @return array<string, mixed> */
+function adsCronStatusRead(): array
+{
+    $raw = @file_get_contents(adsCronStatusFile());
+    $data = json_decode($raw ?: '[]', true);
+    return is_array($data) ? $data : [];
+}
+
+/** @param array<string, mixed> $status */
+function adsCronStatusWrite(array $status): void
+{
+    $current = adsCronStatusRead();
+    @file_put_contents(adsCronStatusFile(), json_encode(array_merge($current, $status)), LOCK_EX);
+}
+
+/** @return array{last_run: int, age: ?int, status: string, stale: bool, summary: array<string, mixed>} */
+function adsCronStatusSummary(): array
+{
+    $status = adsCronStatusRead();
+    $lastRun = (int) ($status['last_run'] ?? 0);
+    $age = $lastRun > 0 ? max(0, time() - $lastRun) : null;
+    $state = (string) ($status['status'] ?? 'never');
+    $stale = $age === null || $age > 900;
+    return [
+        'last_run' => $lastRun,
+        'age' => $age,
+        'status' => $state,
+        'stale' => $stale,
+        'summary' => $status,
+    ];
+}
+
+function adsCronWatchdogCheck(PDO $pdo): void
+{
+    static $done = false;
+    if ($done) {
+        return;
+    }
+    $done = true;
+    $cron = adsCronStatusSummary();
+    if ($cron['last_run'] < 1) {
+        return;
+    }
+    $status = $cron['summary'];
+    if (!$cron['stale'] && $cron['status'] !== 'error') {
+        return;
+    }
+    $lastAlert = (int) ($status['watchdog_at'] ?? 0);
+    if ($lastAlert > 0 && time() - $lastAlert < 21600) {
+        return;
+    }
+    $reason = $cron['status'] === 'error'
+        ? 'The last cron run reported an error: ' . (string) ($status['last_error'] ?? 'Unknown error')
+        : 'The cron has not run for ' . (int) floor(((int) $cron['age']) / 60) . ' minutes.';
+    try {
+        adsNotifyAdmin(
+            'Ad server cron needs attention',
+            '<p>' . h($reason) . '</p>'
+            . '<p>Run the cron task or check <a href="' . h(adsPublicUrl('admin-health.php')) . '">Admin health</a>.</p>'
+        );
+        adsCronStatusWrite(['watchdog_at' => time()]);
+    } catch (Throwable $e) {
+        error_log('Cron watchdog email failed: ' . $e->getMessage());
+    }
+}
+
+/**
+ * Run a .sql file with simple statements (comments and semicolons at line ends).
+ */
+function adsRunSqlFile(PDO $pdo, string $path): int
+{
+    if (!is_file($path)) {
+        throw new RuntimeException('SQL file not found: ' . basename($path));
+    }
+    $sql = (string) file_get_contents($path);
+    $sql = preg_replace('/^\s*--.*$/m', '', $sql) ?? $sql;
+    $parts = preg_split('/;\s*(?:\r?\n|$)/', $sql) ?: [];
+    $count = 0;
+    foreach ($parts as $part) {
+        $part = trim($part);
+        if ($part === '') {
+            continue;
+        }
+        $pdo->exec($part);
+        $count++;
+    }
+    return $count;
+}
+
+/** @return array{ok: bool, detail: string} */
+function adsHealthCronCheck(): array
+{
+    $cron = adsCronStatusSummary();
+    if ($cron['last_run'] < 1) {
+        return ['ok' => false, 'detail' => 'Cron has not recorded a run yet.'];
+    }
+    $status = $cron['summary'];
+    $when = date('Y-m-d H:i:s', $cron['last_run']);
+    $ago = (int) floor($cron['age'] / 60);
+    $ok = !$cron['stale'] && $cron['status'] !== 'error';
+    $detail = 'Last run: ' . $when . ' (' . $ago . ' min ago), status: ' . $cron['status'] . '.';
+    if ($cron['status'] === 'error' && !empty($status['last_error'])) {
+        $detail .= ' Error: ' . (string) $status['last_error'];
+    }
+    if ($cron['stale']) {
+        $detail .= ' The cron looks overdue (more than 15 minutes).';
+    }
+    return ['ok' => $ok, 'detail' => $detail];
+}
+
+/** @return list<array{label: string, ok: bool, detail: string}> */
+function adsHealthChecks(PDO $pdo): array
+{
+    adsEnsurePasswordResetsTable($pdo);
+    adsEnsureAuditTable($pdo);
+
+    $checks = [];
+    $checks[] = ['label' => 'Database connection', 'ok' => true, 'detail' => 'Connected to the ad server database.'];
+
+    $required = ['users', 'ads', 'ad_events', 'ad_daily_stats', 'wallet_transactions', 'ad_alerts',
+        'auto_reload_log', 'password_resets', 'ad_admin_audit'];
+    $missing = [];
+    try {
+        $tableRows = $pdo->query('SHOW TABLES')->fetchAll(PDO::FETCH_NUM);
+        $tables = array_map(static fn(array $row): string => (string) ($row[0] ?? ''), $tableRows);
+        foreach ($required as $table) {
+            if (!in_array($table, $tables, true)) {
+                $missing[] = $table;
+            }
+        }
+        $checks[] = [
+            'label' => 'Database tables',
+            'ok' => $missing === [],
+            'detail' => $missing === [] ? 'All required tables exist.' : 'Missing tables: ' . implode(', ', $missing) . '.',
+        ];
+    } catch (Throwable $e) {
+        $checks[] = ['label' => 'Database tables', 'ok' => false, 'detail' => 'Could not list tables.'];
+    }
+
+    $issues = adsPreflightIssues($pdo);
+    $checks[] = [
+        'label' => 'Database column target_states',
+        'ok' => $issues === [],
+        'detail' => $issues === [] ? 'The target_states column exists.' : implode(' ', $issues),
+    ];
+
+    $cron = adsHealthCronCheck();
+    $checks[] = ['label' => 'Cron job', 'ok' => $cron['ok'], 'detail' => $cron['detail']];
+
+    $uploadDir = __DIR__ . DIRECTORY_SEPARATOR . 'uploads';
+    $uploadOk = is_dir($uploadDir) && is_writable($uploadDir);
+    $checks[] = ['label' => 'Uploads folder', 'ok' => $uploadOk,
+        'detail' => $uploadOk ? 'Writable.' : 'The ad-system/uploads folder is missing or not writable.'];
+
+    $tempDir = sys_get_temp_dir();
+    $tempOk = is_dir($tempDir) && is_writable($tempDir);
+    $checks[] = ['label' => 'Temp folder', 'ok' => $tempOk,
+        'detail' => $tempOk ? 'Writable.' : 'The system temp folder is not writable.'];
+
+    $admins = adsAdminEmails($pdo);
+    $checks[] = ['label' => 'Admin email', 'ok' => $admins !== [],
+        'detail' => $admins !== [] ? 'Admin notices go to: ' . implode(', ', $admins) : 'No admin email found. Set ADS_ADMIN_EMAIL or add an active admin.'];
+
+    return $checks;
+}
+
+/**
+ * Add a missing column on an existing table (simple database upgrade helper).
+ */
+function adsEnsureColumn(PDO $pdo, string $table, string $column, string $definition): bool
+{
+    if (adsColumnExists($pdo, $table, $column)) {
+        return true;
+    }
+    $safeTable = str_replace('`', '', $table);
+    $safeColumn = str_replace('`', '', $column);
+    try {
+        $pdo->exec('ALTER TABLE `' . $safeTable . '` ADD COLUMN `' . $safeColumn . '` ' . $definition);
+        return true;
+    } catch (Throwable $e) {
+        error_log('Ad server column update failed for ' . $table . '.' . $column . ': ' . $e->getMessage());
+        return false;
+    }
 }

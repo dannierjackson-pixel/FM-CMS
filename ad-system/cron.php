@@ -28,19 +28,23 @@ if (PHP_SAPI !== 'cli') {
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/lib.php';
 
+$started = microtime(true);
 $alerts = 0;
 $reloads = 0;
 $summaries = 0;
+$errors = [];
 
 try {
     $alerts = adsProcessAdAlerts($pdo);
 } catch (Throwable $e) {
+    $errors[] = 'Ad alerts: ' . $e->getMessage();
     error_log('Cron ad alerts failed: ' . $e->getMessage());
 }
 
 try {
     $reloads = adsProcessAutoReloads($pdo);
 } catch (Throwable $e) {
+    $errors[] = 'Auto-reloads: ' . $e->getMessage();
     error_log('Cron auto-reloads failed: ' . $e->getMessage());
 }
 
@@ -50,9 +54,27 @@ try {
         $summaries = adsSendWeeklySummaries($pdo);
     }
 } catch (Throwable $e) {
+    $errors[] = 'Weekly summaries: ' . $e->getMessage();
     error_log('Cron weekly summaries failed: ' . $e->getMessage());
+}
+
+try {
+    adsCronStatusWrite([
+        'last_run' => time(),
+        'status' => $errors === [] ? 'ok' : 'error',
+        'last_error' => $errors === [] ? '' : implode(' | ', $errors),
+        'alerts' => $alerts,
+        'reloads' => $reloads,
+        'summaries' => $summaries,
+        'duration_ms' => (int) round((microtime(true) - $started) * 1000),
+    ]);
+} catch (Throwable $e) {
+    error_log('Cron status write failed: ' . $e->getMessage());
 }
 
 echo 'Ad alerts sent: ' . $alerts . "\n";
 echo 'Automatic top-ups charged: ' . $reloads . "\n";
 echo 'Weekly summaries sent: ' . $summaries . "\n";
+if ($errors !== []) {
+    echo 'Errors: ' . implode(' | ', $errors) . "\n";
+}

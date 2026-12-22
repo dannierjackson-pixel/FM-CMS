@@ -244,6 +244,15 @@ require __DIR__ . '/header.php';
     <?= adsDailyChartHtml($dailyStats, 'clicks', 'Clicks per day', 'clicks') ?>
     <p><a href="export-ad-stats.php?id=<?= (int) $ad['id'] ?>">Download all daily stats as CSV</a></p>
 
+    <h2>Safety checks</h2>
+    <div class="card">
+        <ul>
+            <?php foreach (adsAdSafetyChecklist($ad) as $check): ?>
+                <li><?= $check['ok'] ? 'OK' : 'CHECK' ?> — <?= h($check['label']) ?>: <?= h($check['detail']) ?></li>
+            <?php endforeach; ?>
+        </ul>
+    </div>
+
     <h2>Actions</h2>
 
     <div class="nav">

@@ -19,6 +19,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_id'])) {
     }
     $id = (int) $_POST['delete_id'];
     $db->prepare('DELETE FROM contact_messages WHERE id = ?')->execute([$id]);
+    cms_audit_log('message_delete', 'Deleted contact message #' . $id . '.');
     set_flash('success', 'Message deleted.');
     redirect('/admin/messages.php');
 }

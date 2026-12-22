@@ -1,0 +1,17 @@
+  FM CMS License
+
+   Developed for Family Market, by Dannie Jackson copyright 2026 ~ All Rights Reserved!
+
+    FM CMS aka Family Market CMS is Licensed for free public use without modification, redistribution not allowed, must be downloaded from Family Market https://fm-cms.freedev.app/.  
+
+===========================
+
+You may however customize the css and template for your own personal use, we do not have an official site for css and templates but we might have such at some future date.  Where we can review interesting templates and then provide them for public use.
+
+    This website application comes with an FM Client Ad Server  which is covered by this same license and the ad server license found in the ad server files herein.  Retain the original Read Me and License files in the CMS and Ad Server sections when uploading for use online.
+
+    Updates for these applications will be published by Family Market.  If and when such updates occur.   They will be announced.
+
+   This license makes no claims about fitness of this software suited for every purpose.  May not work on all servers due to their configuration, but will work on most hosting platforms.  
+
+  For a good and affordable host platform use this url:  https://digitaldream.duoservers.com/

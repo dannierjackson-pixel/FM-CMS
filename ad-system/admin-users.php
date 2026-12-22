@@ -31,7 +31,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $actionError = 'You cannot change your own account status.';
     } else {
         $targetStmt = $pdo->prepare(
-            'SELECT id, role FROM users WHERE id = :id LIMIT 1'
+            'SELECT id, role, email FROM users WHERE id = :id LIMIT 1'
         );
         $targetStmt->execute(['id' => $targetId]);
         $target = $targetStmt->fetch();
@@ -57,6 +57,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $message = $newStatus === 'suspended'
                     ? 'Account suspended.'
                     : 'Account reactivated.';
+                adsAuditLog(
+                    $pdo,
+                    $newStatus === 'suspended' ? 'advertiser_suspend' : 'advertiser_activate',
+                    'User #' . (int) $targetId . ' (' . (string) ($target['email'] ?? '') . ') status set to ' . $newStatus . '.',
+                    (int) $admin['id']
+                );
             } else {
                 $message = 'No change was needed — the account already has that status.';
             }

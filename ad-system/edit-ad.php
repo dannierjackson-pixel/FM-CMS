@@ -114,8 +114,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = $adType === 'video'
             ? 'Video ads use the video zone. Choose the video zone.'
             : 'Choose a valid ad zone.';
-    } elseif (!isValidHttpUrl($destinationUrl)) {
-        $error = 'Enter a valid http or https destination URL (up to 2048 characters).';
+    } elseif (($destinationError = adsDestinationUrlError($destinationUrl)) !== null) {
+        $error = $destinationError;
     } elseif (strlen($altText) > 255) {
         $error = 'Alt text must be 255 characters or fewer.';
     } elseif ($dailyBudgetCents === null) {

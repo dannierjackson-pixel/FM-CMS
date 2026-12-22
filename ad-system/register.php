@@ -38,7 +38,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($password !== $confirm) {
         $error = 'The passwords do not match.';
     } else {
-        $registrationIp = adsClientIp() !== '' ? adsClientIp() : null;
+        $regIp = adsClientIp();
+        $regBucket = 'register-ip:' . sha1($regIp);
+        $waitReg = adsRateLimitBlockedFor($regBucket, 5, 3600);
+        if ($waitReg > 0) {
+            $minutes = max(1, (int) ceil($waitReg / 60));
+            $error = 'Too many accounts were created from this connection. Try again in ' . $minutes . ' minutes.';
+        } else {
+        adsRateLimitRecord($regBucket, 3600);
+        $registrationIp = $regIp !== '' ? $regIp : null;
 
         try {
             $stmt = $pdo->prepare(
@@ -76,6 +84,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             // Log details on the server; don't show database errors to visitors.
             error_log('Registration failed: ' . $e->getMessage());
             $error = 'That account could not be created. The email may already be registered.';
+        }
         }
     }
 }

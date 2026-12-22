@@ -1,26 +1,22 @@
-# FM Client Ad Server – Setup & Status
+# FM Client Ad Server – Setup Guide
 
 Single-site ad server for Family Market CMS. Advertisers register, submit ads for review, top up a wallet via Stripe, and the site owner serves approved ads in zone iframes.
-
 
 ## Quick start
 
 1. **Edit `ads-config.php`**
-   - Set `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASS`
-   - Set `ADS_BASE_PATH` (e.g. `/ad-system`)
-   - Set `ADS_SITE_ORIGIN` (e.g. `https://yoursite.com`) — required for Stripe redirects
-
-2. **Create an empty MySQL database** matching `DB_NAME`.
-
-3. **Run `install.php` once** in the browser → tables + first admin.  
-   Then **delete or rename `install.php`**.
-
-4. Sign in at `login.php`. Advertisers use `register.php`.
-
+   - Set `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASS` (or use `ads-config.local.php` / environment values).
+   - Set `ADS_BASE_PATH` (e.g. `/FM-CMS/ad-system`) and `ADS_SITE_ORIGIN` (e.g. `https://yoursite.com`). `ADS_SITE_ORIGIN` is needed for email links and Stripe redirects.
+2. **Create an empty MySQL/MariaDB database** that matches `DB_NAME`.
+3. **Open `/ad-system/install.php`** in the browser.
+   - Fresh install: it creates the tables and the first admin account.
+   - Existing install: sign in as admin first. The same page becomes the **database updater** and keeps all existing data.
+   - You can also run `update-adserver.sql` in phpMyAdmin on an older install.
+4. Sign in at `login.php`. Advertisers use `register.php`. A new advertiser account is created with the `advertiser` role.
 5. **Serve ads** with an iframe:
 
    ```html
-   <iframe src="/ad-system/serve-ad.php?zone=sidebar"
+   <iframe src="/FM-CMS/ad-system/serve-ad.php?zone=sidebar"
            title="Advertisement"
            loading="lazy"
            style="border:0;width:300px;height:250px;"></iframe>
@@ -28,241 +24,132 @@ Single-site ad server for Family Market CMS. Advertisers register, submit ads fo
 
    Zones: `main`, `mobile`, `articles`, `sidebar`, `video` (change in `ADS_ZONES`).
 
-   **Video ads in CMS pages or posts:** type `[video-ad]` in the page or post
-   content, or click **Video Ad** in the admin editor toolbar. The CMS expands
-   it to a 16:9 slot that loads `serve-ad.php?zone=video&overlay=1`. The slot
-   removes itself when no video ad is ready, when the video ends, or when the
-   viewer clicks Skip.
+## Database and upgrades
 
-## Payments (Stripe Checkout)
+- Fresh schema: `schema.sql`.
+- Upgrade older installs: `update-adserver.sql` or `install.php` -> **Update database**.
+- The updater creates missing tables and adds missing columns, including `target_states`, `weekly_summary_enabled`, `password_resets` and `ad_admin_audit`.
+- After an update, open **Admin > Health** (`admin-health.php`) and check that every check says OK.
 
-No card data is stored on your server. Advertisers choose a preset amount on `top-up.php` and pay on Stripe’s hosted page. The webhook credits `wallet_transactions`.
+## Payments (Stripe Checkout and automatic top-up)
 
-1. Create a Stripe account and get **test** keys from the Dashboard → Developers → API keys.
-2. In `ads-config.php` set:
-   - `STRIPE_SECRET_KEY` (`sk_test_…`)
-   - `STRIPE_PUBLISHABLE_KEY` (`pk_test_…`) — reserved for future client-side use
-   - `STRIPE_WEBHOOK_SECRET` (from the webhook endpoint below)
-3. In Stripe Dashboard → Developers → Webhooks → Add endpoint:
+No card data is stored on your server. Advertisers choose a preset amount on `top-up.php` and pay on Stripe's hosted page. The webhook credits `wallet_transactions`.
+
+1. Create a Stripe account and get keys from the Dashboard -> Developers -> API keys.
+2. Put keys in `ads-config.local.php` or the environment:
+   - `FM_ADS_STRIPE_SECRET` (`sk_test_...` or live key)
+   - `FM_ADS_STRIPE_WEBHOOK_SECRET` (from the webhook endpoint below)
+   - `FM_ADS_STRIPE_PUBLISHABLE` (optional, reserved)
+3. In Stripe Dashboard -> Developers -> Webhooks -> Add endpoint:
    - URL: `https://yoursite.com/ad-system/stripe-webhook.php`
    - Event: `checkout.session.completed`
-   - Copy the signing secret into `STRIPE_WEBHOOK_SECRET`
+   - Copy the signing secret into `FM_ADS_STRIPE_WEBHOOK_SECRET`.
 4. Confirm `ADS_SITE_ORIGIN` matches your real HTTPS origin.
-5. Advertiser flow: Dashboard → **Add funds** → choose amount → Stripe → return to `top-up-success.php`.
+5. Advertiser flow: Dashboard -> **Add funds** -> choose amount -> Stripe -> return to `top-up-success.php`.
 
 Preset amounts are in `ADS_TOPUP_PRESETS_CENTS` (default $10, $25, $50, $100).
 
-Until Stripe keys are set, `top-up.php` shows a clear “not configured” message and does not break the rest of the app.
+Until Stripe keys are set, `top-up.php` shows a clear "not configured" message and does not break the rest of the app.
+
+## Account security
+
+- **Login limits:** 10 failed or successful sign-in attempts per IP per 15 minutes, and 5 per account email per 15 minutes. A correct sign-in clears both counters. Limits are stored in the system temp folder (`fmcms-ads-throttle.json`).
+- **Sign-up limit:** 5 new accounts per IP per hour.
+- **Password reset:** `login.php` -> **Forgot password** (`forgot-password.php`). The server emails a one-time link that expires in 1 hour. Request limits: 5 per IP per hour and 3 per email per hour. The page always shows the same reply, so it does not reveal if an account exists.
+- Reset links use `reset-password.php?token=...`. A used or expired link is rejected.
+
+## Cron, health checks and alerts
+
+Run `php ad-system/cron.php` every 5 minutes (Windows Task Scheduler, XAMPP Cron Runner, or a host cron job). Without command line access, set `ADS_CRON_KEY` (or `FM_ADS_CRON_KEY`) and open `/ad-system/cron.php?key=YOUR_KEY` on a schedule.
+
+- Each cron run records the time, status (`ok` or `error`), error text and counts in the system temp folder (`fmcms-ads-cron-status.json`).
+- If the cron reports an error or has not run for more than 15 minutes, admin views and the health page send one alert email per 6 hours to the admin address.
+- **Admin > Health** (`admin-health.php`) shows:
+  - database connection and required tables
+  - `target_states` database column check
+  - last cron time, status and error
+  - uploads folder and temp folder write access
+  - admin email recipients
+  - a **Send test email** button
+- Admin email addresses come from `ADS_ADMIN_EMAIL`, or from active admin accounts when that value is empty.
+
+## Admin billing tools
+
+Open **Admin > Billing** (`admin-billing.php`):
+
+- **Wallet adjustment or refund:** choose an advertiser, type (`adjustment` or `refund`), add or remove funds, amount and note. A refund can only add funds. A deduction cannot take the balance below zero. Each change writes a `wallet_transactions` row, a receipt and an audit log entry.
+- **Receipts:** each top-up, refund or adjustment has a printable receipt at `receipt.php?id=...`. Advertisers see their own receipts on **My account** (`account.php`). Admins can open any receipt.
+- **Failed automatic top-ups:** shows failed or `requires_action` attempts from `auto_reload_log`. **Retry on next cron** clears the 1-hour cooldown for that attempt so the next cron run tries the saved card again. Check that the advertiser has automatic top-up on and a saved card.
+
+## Destination URL safety
+
+- Ads must use a public `http` or `https` URL.
+- The server blocks local and private network hosts: `localhost`, `*.local`, `*.internal`, `*.home.arpa`, loopback, private ranges (10.x, 172.16-31.x, 192.168.x), link-local / metadata addresses (169.254.x), and IPv6 loopback/private addresses. URLs with a user name or password are rejected.
+- Plain `http`, URL shorteners and direct IP addresses show warnings.
+- **Review ads** and the ad page show a review checklist: destination link, link warnings, media file, video length and alt text.
+- The checkout/serve redirect also checks the destination URL before redirecting.
+
+## Admin audit log
+
+Open **Admin > Audit log** (`admin-audit.php`). It shows the last 250 admin actions: ad approve/reject, ad delete, advertiser suspend/activate, price changes, wallet adjustments/refunds, automatic top-up retries, test email and database upgrades. The log stores the admin user, action, details and time.
+
+## Advertiser reports and weekly summaries
+
+- **Reports** (`reports.php`) gives advertisers a date range (last 7, 30 or 90 days), totals, a per-zone breakdown, spend per ad, budget left, and a budget pacing guide based on the remaining total budget and end date.
+- **Weekly summary email:** every Monday the cron sends active advertisers a summary of the last 7 days. Advertisers can turn this off in **My account > Update details** with the checkbox **Send me a weekly performance summary email**. The setting is stored in `users.weekly_summary_enabled` (default on).
+
+## Security
+
+- Keep real secrets only in `ads-config.local.php` or environment variables. Never commit them.
+- The installer needs no login only when there are no users yet. After the first admin exists, it requires an admin sign-in.
+- Keep `uploads/.htaccess` and `ad-system/uploads/.htaccess`.
+- Prefer HTTPS (session cookie `secure` flag follows HTTPS).
+- Use the CMS **Admin > Password** page for the CMS admin password, and **My account** or **Forgot password** for ad server accounts.
+- CMS security headers in `.htaccess`: `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, and HSTS on HTTPS. Cross-site ad iframes are not blocked by `X-Frame-Options`.
+- Media uploads allow only JPG, PNG, GIF and WebP. SVG uploads are disabled in the CMS logo setting and media library to prevent script injection.
+
+## Automated checks
+
+Run locally:
+
+```bash
+php tests/run-tests.php
+```
+
+The test file covers money formatting and parsing, budget limits, end dates, state/region targeting, destination URL safety and warnings, rate limit buckets, the ad review checklist, SQL file execution, ad rate selection and password reset input checks. GitHub Actions runs `php -l` on all PHP files and the test runner on every push and pull request (`.github/workflows/tests.yml`).
 
 ## Core files
 
 | File | Role |
 |------|------|
-| `ads-config.php` | DB, zones, paths, Stripe keys |
+| `ads-config.php` | DB, zones, paths, Stripe and mail constants |
 | `db.php` | `$pdo` connection |
-| `lib.php` | Helpers (HTML, wallet balance, Stripe HTTP + webhook verify) |
+| `lib.php` | Shared helpers (wallet, Stripe, pricing, targeting, URL safety, health, cron, audit, resets) |
 | `auth.php` | Sessions, CSRF, login/admin gates |
-| `install.php` / `schema.sql` | One-time setup |
-| `register.php` `login.php` `logout.php` | Accounts |
-| `dashboard.php` | Ads list + wallet balance |
-| `create-ad.php` | Submit creative for review |
-| `admin-ads.php` `admin-overview.php` | Owner tools |
-| `serve-ad.php` `click-ad.php` | Impression / click + redirect |
+| `install.php` / `schema.sql` / `update-adserver.sql` | Fresh install, schema and upgrades |
+| `login.php` `register.php` `logout.php` | Accounts, login limits |
+| `forgot-password.php` `reset-password.php` | Password reset |
+| `dashboard.php` `reports.php` `ad.php` | Advertiser dashboard, reports and ad view |
+| `create-ad.php` `edit-ad.php` `delete-ad.php` | Ad management |
 | `top-up.php` `top-up-success.php` `stripe-webhook.php` | Wallet funding |
-| `uploads/` | Images (`.htaccess` blocks PHP) |
+| `receipt.php` | Wallet receipts |
+| `admin-ads.php` `admin-users.php` `admin-overview.php` `admin-pricing.php` | Review and advertiser tools |
+| `admin-billing.php` `admin-health.php` `admin-audit.php` | Billing, health and audit |
+| `serve-ad.php` `click-ad.php` | Impression / click + redirect |
+| `uploads/` | Images and videos (`.htaccess` blocks PHP) |
 
-## Security
+## Backup and restore
 
-- Put real secrets only in `ads-config.php` or environment variables
-- Delete `install.php` after first run
-- Keep `uploads/.htaccess`
-- Prefer HTTPS (session cookie `secure` flag follows HTTPS)
-- Do not ship legacy zone `ads-config.php` files that still contain old passwords
+Use **Admin > Backup** in the CMS to download one ZIP with `data/cms.sqlite`, `uploads/`, `ad-uploads/` and `ad-database.sql`.
 
-## Legacy folders
+Restore steps:
 
-Older JSON-based zone managers (`header/`, `sidebar/`, `mobile/`, `articles/`) are **not** included in the clean package. Point CMS iframes at `serve-ad.php` instead.
-
-## Next (optional)
-
-- Deduct wallet on impressions/clicks (pay-per-view or pay-per-click rules)
-- Pause ads when balance is zero
-- Free US/CA geo targeting at serve time
-- Bot filtering on `serve-ad.php`
-
-## Updates from the Dolphin 8 ad server
-
-These features were added to the FM CMS ad server. Brand Pro account
-features do not apply to FM CMS and were not added.
-
-- **Video ads**: MP4 or WebM, maximum 25 MB and 60 seconds. Video ads use the
-  `video` zone and have their own CPM and CPC prices.
-- **Daily stats and CSV export**: daily impressions, clicks and spend per ad,
-  with charts on the ad page and `export-ad-stats.php` for CSV download.
-- **Budgets and end date**: daily budget, total budget and optional end date
-  on each ad. Ads pause when a limit is reached and resume when allowed.
-- **Alerts**: low budget, low daily budget, ending soon, wallet low, paused,
-  resumed and weekly summary emails. Ads pause automatically when a budget is
-  reached, the end date passes, or the wallet is empty.
-- **Automatic top-up**: save a card in Stripe from My account. The cron job
-  charges it when the wallet is at or below the low wallet warning level.
-- **Mobile zone switch**: `ad-slot.js` sets the desktop or mobile zone before
-  the frame loads, so narrow screens do not record a main-zone impression.
-
-### Database update
-
-Run `ad-system/update-adserver.sql` once in phpMyAdmin (database `fmcms_ads`).
-
-### Cron job
-
-Run `ad-system/cron.php` every 5 minutes. It sends ad alerts, charges saved
-cards for automatic top-ups, and sends weekly summaries on Mondays.
-
-- **Windows (local XAMPP):** the task `FM-CMS Ad Server Cron` runs
-  `ad-system/cron-hidden.vbs` through `wscript.exe`. The wrapper starts
-  `C:\xampp\php\php.exe C:\xampp\htdocs\FM-CMS\ad-system\cron.php` with
-  no visible window. Do not point the task straight at `php.exe`, or a black
-  console window opens every 5 minutes.
-- **Linux / live hosting:** add a cron entry:
-  `*/5 * * * * /usr/bin/php /path/to/site/ad-system/cron.php`
-- **Browser fallback:** set `ADS_CRON_KEY` in `ads-config.php` or the
-  `FM_ADS_CRON_KEY` environment variable, then open
-  `/ad-system/cron.php?key=YOUR_KEY` every 5 minutes from an external cron
-  service.
-
-Check, run or disable the local task:
-
-```bat
-schtasks /Query /TN "FM-CMS Ad Server Cron" /V /FO LIST
-schtasks /Run /TN "FM-CMS Ad Server Cron"
-schtasks /Change /TN "FM-CMS Ad Server Cron" /DISABLE
-schtasks /Change /TN "FM-CMS Ad Server Cron" /ENABLE
-```
-
-### Stripe webhook events
-
-Send both events to `/ad-system/stripe-webhook.php`:
-`checkout.session.completed` and `payment_intent.succeeded`.
-
-### Email
-
-Alert emails use PHP `mail()`. On local XAMPP, email may not send until a
-mail server or SMTP setup is added. The ad pause and resume actions still run.
-Set `ADS_MAIL_FROM` or `FM_ADS_MAIL_FROM` to choose the From address.
-### CMS integration notes
-
-- **Shortcodes in pages and posts:** `[video-ad]` (16:9 video ad slot),
-  `[recent-posts]` (10 newest published posts), and `[categories]` (categories
-  with published content). The editor toolbar also has **Article Ad** for an
-  iframe to `serve-ad.php?zone=articles` and **Video Ad** for `[video-ad]`.
-- **Menu links:** the CMS `menu_url()` helper adds or removes the site base
-  path, so saved links work in `/FM-CMS/` and at a domain root.
-- **Local Windows cron:** the task `FM-CMS Ad Server Cron` runs every
-  5 minutes through `ad-system/cron-hidden.vbs` (no console window). Check
-  it in Task Scheduler or run
-  `schtasks /Query /TN "FM-CMS Ad Server Cron" /V /FO LIST`. To run by hand
-  and see the output: `C:\xampp\php\php.exe C:\xampp\htdocs\FM-CMS\ad-system\cron.php`.
-- **Email:** alert emails use PHP `mail()`. To test on XAMPP, set up a local
-  SMTP relay or change `adsSendAlertEmail()` to use SMTP. Without mail, the
-  pause/resume and other cron actions still run.
-- **Stripe:** set the test keys and webhook secret in `ads-config.php`, send
-  both `checkout.session.completed` and `payment_intent.succeeded` to
-  `/ad-system/stripe-webhook.php`, then test a small top-up and a saved card.
-  Automatic top-up cannot be checked until real Stripe keys are present.
-
-- **Automatic video ads:** public pages wrap the first embedded video in a
-  page or post with the video ad overlay. Only one automatic slot runs per
-  page. `[video-ad]` still works for a manual slot.
-- **Share buttons:** centered buttons from `assets/scripts/widget.js` show at
-  the bottom of pages and posts. Recent Posts and Categories listing pages
-  do not show them.
-
-### Posts by month, contact form and SMTP
-
-- `/archive` lists only months that hold published posts, grouped by year.
-  `/archive/YYYY-MM` lists the posts from that month. The Recent Posts block
-  links to `/archive`.
-- `/contact` shows a contact form with a hidden honeypot field and a time
-  trap. Spam bots get a normal thank-you page, but no email is sent. Set the
-  recipient in Admin > Settings > Contact Form & Email.
-- The contact form limits each visitor IP to 5 messages in 15 minutes using
-  `cms_client_ip()` (the real visitor IP, including `CF-Connecting-IP` when
-  "Site runs behind Cloudflare" is on). Messages over the limit are not saved
-  or sent; the visitor sees a message to wait and try again. Honeypot and
-  time-trap submissions do not count.
-- Real email: set the SMTP host, port, encryption, user name and password in
-  Admin > Settings for the contact form. For ad server alert emails, set
-  `ADS_SMTP_HOST`, `ADS_SMTP_PORT`, `ADS_SMTP_SECURE`, `ADS_SMTP_USER` and
-  `ADS_SMTP_PASS` in the ignored `ads-config.local.php` file. Leave the host
-  blank to use PHP `mail()`.
-
-### Admin notices, bot filtering, limits, and legal pages
-
-- **Admin notices:** `register.php` emails active admin accounts when a new
-  advertiser registers. `create-ad.php` emails them when an ad is submitted
-  for review. Set `ADS_ADMIN_EMAIL` to override the admin email list.
-- **Bot filtering:** `serve-ad.php` and `click-ad.php` skip tracking and
-  charges for bots and crawlers that match `ADS_BOT_UA_PATTERN`, or requests
-  with no user agent. The ad or redirect still loads.
-- **Visitor limits:** one visitor counts up to
-  `ADS_VISITOR_DAILY_IMPRESSION_LIMIT` (default 10) impressions per ad per day.
-  Extra views show the ad but are not counted or billed. Clicks keep the
-  per-ad 24-hour dedupe and a daily cap of `ADS_VISITOR_DAILY_CLICK_LIMIT`
-  (default 10). These limits use session cookies.
-- **Terms and privacy:** `terms.php` and `privacy.php` are linked from the ad
-  server footer and the sign-up page. Review and replace the sample text
-  before you take live payments.
-- **SMTP password:** the ad server reads `ADS_SMTP_*` from the ignored
-  `ads-config.local.php` file. The CMS reads the SMTP password from the
-  ignored `includes/mail-config.local.php` file (see `mail-config.sample.php`).
-### US and Canada state/province targeting
-
-- Each ad has an optional **Target states and provinces** list on the create
-  and edit forms. Choose whole countries (US, CA), individual US states or
-  Canadian provinces. Leave it empty to show the ad everywhere.
-- Ads with a target show only to visitors in those places. If the visitor's
-  region is unknown, a targeted ad does not show. Untargeted ads always show.
-- Geo lookup is OFF by default: `ADS_GEO_LOOKUP` = `none`. With it off, no
-  headers or third-party lookup are made and targeted ads do not show.
-  Set `ADS_GEO_LOOKUP` in `ads-config.php` (or `FM_ADS_GEO_LOOKUP`) to enable:
-  - `cloudflare`: use the free Cloudflare headers `CF-IPCountry` and
-    `CF-Region-Code` only. No visitor IP goes to a third party. The site must
-    run behind Cloudflare (free plan), and `ADS_BEHIND_CLOUDFLARE` must be on
-    (`FM_ADS_BEHIND_CLOUDFLARE=1`). Without those headers, targeted ads do
-    not show.
-  - `ipwhois`: use the free `ipwho.is` API (no key, up to 1,000 lookups a day
-    per server IP, commercial use allowed). Each visitor IP is cached for one
-    day in the system temp folder (`ADS_GEO_CACHE_DIR`). **Privacy trade-off:**
-    each lookup sends the visitor IP to ipwho.is, a third party. Use `none` or
-    `cloudflare` if you do not want that.
-  - `auto`: Cloudflare headers when `ADS_BEHIND_CLOUDFLARE` is on, else ipwho.is.
-- The `CF-IPCountry` and `CF-Region-Code` headers are trusted only when
-  `ADS_BEHIND_CLOUDFLARE` is true. It is false by default, so the headers are
-  ignored and cannot be faked by visitors. Set it in `ads-config.local.php`
-  with `putenv('FM_ADS_BEHIND_CLOUDFLARE=1');` or in the environment.
-- When `ADS_BEHIND_CLOUDFLARE` is true, the ad server also uses Cloudflare's
-  `CF-Connecting-IP` header instead of `REMOTE_ADDR` for the ipwho.is geo
-  lookup and the saved ad registration IP. Otherwise every visitor has the
-  Cloudflare proxy IP.
-- CMS side: turn on **Site runs behind Cloudflare** in Admin > Settings
-  (setting key `behind_cloudflare`) or set `FM_ADS_BEHIND_CLOUDFLARE=1` in
-  the environment. Then the contact form IP and the admin login rate limit
-  use `CF-Connecting-IP` instead of the proxy IP. Only turn this on when all
-  traffic goes through Cloudflare.
-- Cloudflare setup (free account needed):
-  1. Create a free account at cloudflare.com and add your domain.
-  2. Change the domain's name servers to the two Cloudflare gives you.
-  3. Wait until Cloudflare is active. On the free plan, Cloudflare adds the
-     `CF-Connecting-IP`, `CF-IPCountry`, and `CF-Region-Code` headers by
-     itself. No extra sign-up is needed for these headers.
-  4. Turn on **Site runs behind Cloudflare** in Admin > Settings, or set
-     `FM_ADS_BEHIND_CLOUDFLARE=1`. For the ad server, also set
-     `ADS_BEHIND_CLOUDFLARE` (`FM_ADS_BEHIND_CLOUDFLARE=1`).
-- If the site is not behind Cloudflare, leave these settings off. The CMS
-  then uses `REMOTE_ADDR`, and the ad server can use ipwho.is (no account or
-  key). Keep them off on local XAMPP (localhost) or when visitors can reach
-  the server without Cloudflare.
-- Database update: run `update-adserver.sql` once to add the `target_states`
-  column to `ads`, or run:
-  `ALTER TABLE ads ADD COLUMN target_states VARCHAR(255) NOT NULL DEFAULT '' AFTER expires_at;`
-  Admin pages show a database check error until the column is added.
+1. Back up the current site folder and databases before you restore.
+2. Put a copy of the backup ZIP in a safe place outside the web root.
+3. Stop site changes (or use a maintenance window).
+4. Restore `data/cms.sqlite` to the site `data/` folder and keep it writable by PHP.
+5. Extract `uploads/` and `ad-uploads/` back to the site folders.
+6. Import `ad-database.sql` into the ad server database (for example with phpMyAdmin or `mysql -u root fmcms_ads < ad-database.sql`). Use an empty database or overwrite the existing tables during a full restore.
+7. Keep SMTP passwords and Stripe keys in `ads-config.local.php` and `includes/mail-config.local.php`. They are not in the backup ZIP and must stay on the server.
+8. Open the site, sign in to admin, and check **Admin > Settings**, **Admin > Audit log** and `/ad-system/admin-health.php`.
+9. Test a restore on a local copy first before you rely on it for a live site.

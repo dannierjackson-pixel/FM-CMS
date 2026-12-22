@@ -33,11 +33,15 @@ if ($layoutUser !== null) {
         'create-ad.php'      => 'Create an ad',
         'top-up.php'         => 'Add funds',
         'account.php'        => 'My account',
+        'reports.php'        => 'Reports',
     ];
     if ($layoutIsAdmin) {
         $layoutLinks['admin-ads.php']      = 'Review ads';
         $layoutLinks['admin-users.php']    = 'Advertisers';
         $layoutLinks['admin-overview.php'] = 'Admin overview';
+        $layoutLinks['admin-billing.php']  = 'Billing';
+        $layoutLinks['admin-health.php']   = 'Health';
+        $layoutLinks['admin-audit.php']    = 'Audit log';
     }
 } else {
     $layoutLinks = [
@@ -84,4 +88,5 @@ if ($layoutUser !== null) {
                 <?php foreach (adsPreflightIssues($pdo) as $issue): ?>
                     <p class="err" role="alert"><strong>Ad server database check:</strong> <?= h($issue) ?></p>
                 <?php endforeach; ?>
+                <?php try { adsCronWatchdogCheck($pdo); } catch (Throwable $e) { error_log('Cron watchdog failed: ' . $e->getMessage()); } ?>
             <?php endif; ?>
