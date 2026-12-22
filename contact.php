@@ -48,6 +48,10 @@ $errors = [];
 $sent = false;
 $spamNotice = false;
 
+// Gentle per-visitor limit: 5 messages in 15 minutes.
+$contactRateLimitMax = 5;
+$contactRateLimitWindow = 15 * 60;
+
 ensure_contact_messages_table();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -81,9 +85,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $errors[] = 'Enter a message (5 to 5000 characters).';
         }
 
+        $ip = cms_client_ip();
+        if (!$errors) {
+            $rateDb = get_db();
+            $rateStmt = $rateDb->prepare(
+                "SELECT COUNT(*) FROM contact_messages
+                 WHERE ip = ? AND created_at >= datetime('now', ?)"
+            );
+            $rateStmt->execute([$ip, '-' . $contactRateLimitWindow . ' seconds']);
+            if ((int) $rateStmt->fetchColumn() >= $contactRateLimitMax) {
+                $waitMinutes = (int) ceil($contactRateLimitWindow / 60);
+                $errors[] = 'You have sent several messages in a short time. Please wait about '
+                    . $waitMinutes . ' minutes before sending another.';
+            }
+        }
+
         if (!$errors) {
             $safe = static fn(string $v): string => htmlspecialchars($v, ENT_QUOTES, 'UTF-8');
-            $ip = cms_client_ip();
             $ownerTo = trim((string) get_setting('contact_email', ''));
 
             // Save the message first, so the owner can read it even if email fails.

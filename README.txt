@@ -105,6 +105,10 @@ The contact form is at /contact. Add a menu link to /contact in Admin > Menu.
 Set the recipient email under Admin > Settings > Contact Form & Email.
 The form has a hidden honeypot field and a time trap. Bots that fill the field
 or send too fast get a normal thank-you message, but no email is sent.
+Each visitor IP can send 5 messages in 15 minutes. The limit uses the visitor
+IP (CF-Connecting-IP when "Site runs behind Cloudflare" is on). A visitor who
+reaches the limit sees a message to wait before sending another message.
+Messages blocked by the honeypot or time trap do not count toward the limit.
 
 EMAIL SENDING (SMTP)
 --------------------

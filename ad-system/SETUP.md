@@ -192,6 +192,11 @@ Set `ADS_MAIL_FROM` or `FM_ADS_MAIL_FROM` to choose the From address.
 - `/contact` shows a contact form with a hidden honeypot field and a time
   trap. Spam bots get a normal thank-you page, but no email is sent. Set the
   recipient in Admin > Settings > Contact Form & Email.
+- The contact form limits each visitor IP to 5 messages in 15 minutes using
+  `cms_client_ip()` (the real visitor IP, including `CF-Connecting-IP` when
+  "Site runs behind Cloudflare" is on). Messages over the limit are not saved
+  or sent; the visitor sees a message to wait and try again. Honeypot and
+  time-trap submissions do not count.
 - Real email: set the SMTP host, port, encryption, user name and password in
   Admin > Settings for the contact form. For ad server alert emails, set
   `ADS_SMTP_HOST`, `ADS_SMTP_PORT`, `ADS_SMTP_SECURE`, `ADS_SMTP_USER` and
