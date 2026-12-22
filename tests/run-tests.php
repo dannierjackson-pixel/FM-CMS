@@ -8,6 +8,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../ad-system/lib.php';
+require_once __DIR__ . '/../includes/path-honeypot.php';
 
 $passed = 0;
 $failed = 0;
@@ -148,6 +149,27 @@ checkSame('video click rate', 50, (int) $videoRates['cpc_cents']);
 checkSame('video impression rate', 800, (int) $videoRates['cpm_cents']);
 
 
+
+// Honeypot path matching
+checkSame('honeypot matches .env', '/.env', PathHoneypot::matchPath('/.env'));
+checkSame('honeypot matches .env.local', '/.env.local', PathHoneypot::matchPath('/.env.local'));
+checkSame('honeypot matches encoded .env', '/.env', PathHoneypot::matchPath('/%2eenv'));
+checkSame('honeypot matches .git config', '/.git/config', PathHoneypot::matchPath('/.git/config'));
+checkSame('honeypot matches wp-login case', '/wp-login.php', PathHoneypot::matchPath('/WP-LOGIN.PHP'));
+checkSame('honeypot matches phpmyadmin subpath', '/phpmyadmin', PathHoneypot::matchPath('/phpmyadmin/index.php'));
+checkSame('honeypot matches adminer query', '/adminer.php', PathHoneypot::matchPath('/adminer.php?x=1'));
+check('honeypot ignores normal path', PathHoneypot::matchPath('/contact') === null);
+check('honeypot ignores home', PathHoneypot::matchPath('/') === null);
+check('honeypot ignores admin', PathHoneypot::matchPath('/admin/') === null);
+check('honeypot login path detects wp-login', PathHoneypot::isLoginPath('/wp-login.php'));
+check('honeypot login path detects phpmyadmin', PathHoneypot::isLoginPath('/phpmyadmin'));
+check('honeypot login path rejects .env', !PathHoneypot::isLoginPath('/.env'));
+$_SERVER['REQUEST_URI'] = '/FM-CMS/.env?x=1';
+$_SERVER['SCRIPT_NAME'] = '/FM-CMS/honeypot.php';
+checkSame('honeypot strips install folder', '/.env', PathHoneypot::requestPath());
+$_SERVER['REQUEST_URI'] = '/.env?x=1';
+$_SERVER['SCRIPT_NAME'] = '/honeypot.php';
+checkSame('honeypot root path works', '/.env', PathHoneypot::requestPath());
 // Password reset input checks
 $memPdo = new PDO('sqlite::memory:');
 check('bad reset token rejected', adsPasswordResetLookup($memPdo, 'bad-token') === null);

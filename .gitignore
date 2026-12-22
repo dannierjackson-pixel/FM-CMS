@@ -20,3 +20,7 @@
 
 # Local mail secret (SMTP password)
 /includes/mail-config.local.php
+
+# Honeypot logs (keep the .htaccess guard)
+/logs/*
+!/logs/.htaccess

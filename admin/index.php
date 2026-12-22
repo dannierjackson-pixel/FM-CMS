@@ -6,6 +6,7 @@
  */
 require_once __DIR__ . '/../includes/config.php';
 require_once __DIR__ . '/../includes/auth.php';
+require_once __DIR__ . '/../includes/path-honeypot.php';
 require_admin();
 
 $db = get_db();
@@ -13,6 +14,7 @@ $pageCount = $db->query("SELECT COUNT(*) FROM content WHERE type='page'")->fetch
 $postCount = $db->query("SELECT COUNT(*) FROM content WHERE type='post'")->fetchColumn();
 $mediaCount = $db->query("SELECT COUNT(*) FROM media")->fetchColumn();
 $published = $db->query("SELECT COUNT(*) FROM content WHERE status='published'")->fetchColumn();
+$honeypotStats = PathHoneypot::stats();
 
 $pageTitle = 'Dashboard';
 require __DIR__ . '/admin-header.php';
@@ -30,6 +32,29 @@ require __DIR__ . '/admin-header.php';
     </table>
 </div>
 
+
+<div class="card">
+    <h2>Path honeypot</h2>
+    <table>
+        <tr><th>Recorded probe events</th><td><?= (int) $honeypotStats['events'] ?></td></tr>
+        <tr><th>Canary records</th><td><?= (int) $honeypotStats['canaries'] ?></td></tr>
+        <tr>
+            <th>Last hit</th>
+            <td>
+                <?php if (is_array($honeypotStats['last'])): ?>
+                    <?= e((string) ($honeypotStats['last']['time'] ?? '')) ?>
+                    — <?= e((string) ($honeypotStats['last']['ip'] ?? '')) ?>
+                    — <code><?= e((string) ($honeypotStats['last']['path'] ?? '')) ?></code>
+                <?php else: ?>
+                    No hits yet.
+                <?php endif; ?>
+            </td>
+        </tr>
+    </table>
+    <div class="actions" style="margin-top:12px;">
+        <a href="<?= e(url('admin/honeypot.php')) ?>" class="btn btn-secondary">View honeypot log</a>
+    </div>
+</div>
 <div class="card">
     <h2>Quick Actions</h2>
     <div class="actions">

@@ -13,7 +13,15 @@ RewriteEngine On
 # Protect sensitive folders
 RewriteRule ^data/ - [F,L]
 RewriteRule ^includes/ - [F,L]
+RewriteRule ^logs($|/) - [F,L]
 
+# Honeypot trap paths: route probes to the decoy handler
+RewriteRule ^\.env([./-]|$) honeypot.php [L,QSA,NC]
+RewriteRule ^\.git(/|$) honeypot.php [L,QSA,NC]
+RewriteRule ^\.svn(/|$) honeypot.php [L,QSA,NC]
+RewriteRule ^(wp-config\.php(\.bak)?|wp-login\.php|xmlrpc\.php)$ honeypot.php [L,QSA,NC]
+RewriteRule ^(phpmyadmin|pma)(/|$) honeypot.php [L,QSA,NC]
+RewriteRule ^(adminer\.php|phpinfo\.php|info\.php|test\.php|shell\.php|c99\.php|r57\.php|eval-stdin\.php|up\.php)$ honeypot.php [L,QSA,NC]
 # Serve existing files/directories directly
 RewriteCond %{REQUEST_FILENAME} -f [OR]
 RewriteCond %{REQUEST_FILENAME} -d

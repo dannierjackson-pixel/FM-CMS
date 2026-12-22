@@ -286,3 +286,14 @@ ad-database.sql. To restore:
    in the backup ZIP.
 7. Sign in to admin and check Admin > Settings, Admin > Audit log and
    /ad-system/admin-health.php. Test a restore on a local copy first.
+
+PATH HONEYPOT TRAP
+------------------
+Common probe paths (/.env, /.git/config, /wp-login.php, /phpmyadmin and
+others) go to honeypot.php and get a fake decoy response. Each hit is saved
+inside the CMS at logs/path-honeypot.log; fake .env canary values are saved
+at logs/path-honeypot-canaries.jsonl. The logs folder is blocked from web
+access by .htaccess. View hits, login attempts, canary values and headers at
+Admin > Honeypot or through the Path honeypot card on the Admin Dashboard.
+The log files are capped at about 2 MB each. Do not share the logs folder;
+it holds attacker input and fake canary values in plain text.
