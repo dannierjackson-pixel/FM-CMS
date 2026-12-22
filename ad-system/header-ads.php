@@ -7,20 +7,13 @@
 <iframe
     id="adFrame"
     class="ad-frame"
+    data-ad-src="/FM-CMS/ad-system/serve-ad.php?zone=main"
+    data-desktop-zone="main"
+    data-mobile-zone="mobile"
+    data-desktop-height="170"
+    data-mobile-height="165"
+    title="Advertisement"
     scrolling="no"
-    loading="lazy">
-    width="100%"
+    loading="lazy"
+    style="border:0;width:100%;height:170px;">
 </iframe>
-
-<script>
-const frame = document.getElementById('adFrame');
-
-if (window.innerWidth < 768) {
-    frame.src = '/FM-CMS/ad-system/serve-ad.php?zone=mobile';
-    frame.style.height = '165px';
-} else {
-    frame.src = '/FM-CMS/ad-system/serve-ad.php?zone=main';
-    frame.style.height = '170px';
-    frame.style.width = "100%"
-}
-</script>

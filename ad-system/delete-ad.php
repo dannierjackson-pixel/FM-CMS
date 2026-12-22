@@ -1,7 +1,7 @@
 <?php
 /**
  * Family Market CMS - Client Ad Server
- * Delete one ad: the ad row, its impression / click history and the image file.
+ * Delete one ad: the ad row, its impression / click history and the media file.
  * The ad owner or an admin can do this.
  * Developer Dannie R Jackson Copyright 2026
  * All Rights Reserved.
@@ -32,7 +32,7 @@ if (!$adId || $adId < 1) {
 }
 
 $stmt = $pdo->prepare(
-    'SELECT id, owner_user_id, image_path FROM ads WHERE id = :id LIMIT 1'
+    'SELECT id, owner_user_id, image_path, video_path FROM ads WHERE id = :id LIMIT 1'
 );
 $stmt->execute(['id' => $adId]);
 $ad = $stmt->fetch();
@@ -50,9 +50,11 @@ if (!$isAdmin && (int) $ad['owner_user_id'] !== (int) $user['id']) {
 try {
     $pdo->beginTransaction();
 
-    // ad_events has a RESTRICT foreign key: remove the history first.
-    $events = $pdo->prepare('DELETE FROM ad_events WHERE ad_id = :id');
-    $events->execute(['id' => $adId]);
+    // Child tables have RESTRICT foreign keys: remove them first.
+    foreach (['ad_alerts', 'ad_daily_stats', 'ad_events'] as $table) {
+        $child = $pdo->prepare("DELETE FROM {$table} WHERE ad_id = :id");
+        $child->execute(['id' => $adId]);
+    }
 
     $delete = $pdo->prepare('DELETE FROM ads WHERE id = :id');
     $delete->execute(['id' => $adId]);
@@ -67,7 +69,12 @@ try {
     exit('The ad could not be deleted.');
 }
 
-adsDeleteImageFile((string) $ad['image_path']);
+if ((string) $ad['image_path'] !== '') {
+    adsDeleteImageFile((string) $ad['image_path']);
+}
+if ((string) $ad['video_path'] !== '') {
+    adsDeleteImageFile((string) $ad['video_path']);
+}
 
 header('Location: ads.php?deleted=1');
 exit;

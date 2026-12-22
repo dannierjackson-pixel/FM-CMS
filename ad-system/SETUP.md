@@ -90,3 +90,45 @@ Older JSON-based zone managers (`header/`, `sidebar/`, `mobile/`, `articles/`) a
 - Pause ads when balance is zero
 - Free US/CA geo targeting at serve time
 - Bot filtering on `serve-ad.php`
+
+## Updates from the Dolphin 8 ad server
+
+These features were added to the FM CMS ad server. Brand Pro account
+features do not apply to FM CMS and were not added.
+
+- **Video ads**: MP4 or WebM, maximum 25 MB and 60 seconds. Video ads use the
+  `video` zone and have their own CPM and CPC prices.
+- **Daily stats and CSV export**: daily impressions, clicks and spend per ad,
+  with charts on the ad page and `export-ad-stats.php` for CSV download.
+- **Budgets and end date**: daily budget, total budget and optional end date
+  on each ad. Ads pause when a limit is reached and resume when allowed.
+- **Alerts**: low budget, low daily budget, ending soon, wallet low, paused,
+  resumed and weekly summary emails. Ads pause automatically when a budget is
+  reached, the end date passes, or the wallet is empty.
+- **Automatic top-up**: save a card in Stripe from My account. The cron job
+  charges it when the wallet is at or below the low wallet warning level.
+- **Mobile zone switch**: `ad-slot.js` sets the desktop or mobile zone before
+  the frame loads, so narrow screens do not record a main-zone impression.
+
+### Database update
+
+Run `ad-system/update-adserver.sql` once in phpMyAdmin (database `fmcms_ads`).
+
+### Cron job
+
+Run `ad-system/cron.php` every 5 minutes. On Windows use Task Scheduler with
+`C:\xampp\php\php.exe C:\xampp\htdocs\FM-CMS\ad-system\cron.php`.
+From a browser, set `ADS_CRON_KEY` in `ads-config.php` or the
+`FM_ADS_CRON_KEY` environment variable, then open
+`/FM-CMS/ad-system/cron.php?key=YOUR_KEY`.
+
+### Stripe webhook events
+
+Send both events to `/ad-system/stripe-webhook.php`:
+`checkout.session.completed` and `payment_intent.succeeded`.
+
+### Email
+
+Alert emails use PHP `mail()`. On local XAMPP, email may not send until a
+mail server or SMTP setup is added. The ad pause and resume actions still run.
+Set `ADS_MAIL_FROM` or `FM_ADS_MAIL_FROM` to choose the From address.

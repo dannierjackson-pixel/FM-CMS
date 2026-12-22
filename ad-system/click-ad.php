@@ -19,14 +19,21 @@ if (!$adId || $adId < 1) {
     exit('Ad not found.');
 }
 
+$today = date('Y-m-d');
 $stmt = $pdo->prepare(
-    "SELECT a.destination_url, a.owner_user_id
+    "SELECT a.destination_url, a.owner_user_id, a.ad_type,
+            a.daily_budget_cents, a.total_budget_cents,
+            COALESCE((SELECT SUM(s.spend_cents) FROM ad_daily_stats AS s
+                       WHERE s.ad_id = a.id), 0) AS total_spent_cents,
+            COALESCE((SELECT s.spend_cents FROM ad_daily_stats AS s
+                       WHERE s.ad_id = a.id AND s.stat_date = :today LIMIT 1), 0) AS today_spent_cents
      FROM ads AS a
      JOIN users AS u ON u.id = a.owner_user_id
      WHERE a.id = :id AND a.status = 'active' AND u.status = 'active'
+       AND (a.expires_at IS NULL OR a.expires_at >= :today2)
      LIMIT 1"
 );
-$stmt->execute(['id' => $adId]);
+$stmt->execute(['id' => $adId, 'today' => $today, 'today2' => $today]);
 $ad = $stmt->fetch();
 
 if (!$ad) {
@@ -41,25 +48,45 @@ if (!isValidHttpUrl($destination)) {
     exit('Invalid destination.');
 }
 
-try {
-    $event = $pdo->prepare(
-        "INSERT INTO ad_events (ad_id, event_type)
-         VALUES (:ad_id, 'click')"
-    );
-    $event->execute(['ad_id' => $adId]);
-} catch (Throwable $e) {
-    error_log('Ad click tracking failed: ' . $e->getMessage());
-    // Still redirect; do not block the user because of a tracking failure.
+// Click protection: count one click per visitor and ad in the time window.
+if (session_status() !== PHP_SESSION_ACTIVE) {
+    @session_start();
 }
+$clickKey = (string) $adId;
+$lastClick = isset($_SESSION['fmads_ad_clicks'][$clickKey]) ? (int) $_SESSION['fmads_ad_clicks'][$clickKey] : 0;
+$window = defined('ADS_CLICK_DEDUPE_SECONDS') ? ADS_CLICK_DEDUPE_SECONDS : 86400;
 
-$pricing  = adsPricing($pdo);
-$cpcCents = max(0, (int) $pricing['cpc_cents']);
+if ($lastClick <= 0 || (time() - $lastClick) >= $window) {
+    $_SESSION['fmads_ad_clicks'][$clickKey] = time();
 
-if ($cpcCents > 0) {
     try {
-        adsChargeWallet($pdo, (int) $ad['owner_user_id'], $cpcCents, 'Click on ad #' . $adId);
+        adsRecordAdEvent($pdo, $adId, 'click');
     } catch (Throwable $e) {
-        error_log('Click charge failed: ' . $e->getMessage());
+        error_log('Ad click tracking failed: ' . $e->getMessage());
+    }
+
+    $pricing = adsPricing($pdo);
+    $rates = adsAdRates($pricing, (string) ($ad['ad_type'] ?? 'image'));
+    $cpcCents = (int) $rates['cpc_cents'];
+
+    $dailyBudget = max(0, (int) ($ad['daily_budget_cents'] ?? 0));
+    $totalBudget = max(0, (int) ($ad['total_budget_cents'] ?? 0));
+    $budgetReached = ($dailyBudget > 0 && (int) $ad['today_spent_cents'] >= $dailyBudget)
+        || ($totalBudget > 0 && (int) $ad['total_spent_cents'] >= $totalBudget);
+
+    if ($cpcCents > 0 && !$budgetReached) {
+        try {
+            adsChargeAdWallet(
+                $pdo,
+                (int) $ad['owner_user_id'],
+                (int) $adId,
+                $cpcCents,
+                ((string) ($ad['ad_type'] ?? 'image') === 'video' ? 'Video: ' : '')
+                    . 'Click on ad #' . $adId
+            );
+        } catch (Throwable $e) {
+            error_log('Click charge failed: ' . $e->getMessage());
+        }
     }
 }
 

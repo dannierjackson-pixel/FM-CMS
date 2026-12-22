@@ -18,7 +18,7 @@ $viewerId = (int) $user['id'];
 $message = '';
 
 if (($_GET['deleted'] ?? '') === '1') {
-    $message = 'The ad, its image and its impression / click history were deleted.';
+    $message = 'The ad, its media and its impression / click history were deleted.';
 }
 
 $q      = trim((string) ($_GET['q'] ?? ''));
@@ -90,7 +90,11 @@ $sql = "SELECT a.id,
                a.name,
                a.zone,
                a.status,
+               a.pause_reason,
+               a.ad_type,
                a.image_path,
+               a.video_path,
+               a.duration_seconds,
                a.alt_text,
                a.created_at,
                a.updated_at,
@@ -105,7 +109,8 @@ $sql = "SELECT a.id,
         JOIN users AS u ON u.id = a.owner_user_id
         LEFT JOIN ad_events AS e ON e.ad_id = a.id
         {$sqlWhere}
-        GROUP BY a.id, a.name, a.zone, a.status, a.image_path, a.alt_text,
+        GROUP BY a.id, a.name, a.zone, a.status, a.pause_reason, a.ad_type, a.image_path,
+                 a.video_path, a.duration_seconds, a.alt_text,
                  a.created_at, a.updated_at, u.id, u.display_name, u.email
         ORDER BY a.created_at DESC, a.id DESC
         LIMIT 200";
@@ -163,7 +168,7 @@ require __DIR__ . '/header.php';
 
     <p class="note">
         <?= count($ads) ?> ad<?= count($ads) === 1 ? '' : 's' ?>
-        <?php if ($q !== ''): ?> matching “<?= h($q) ?>"<?php endif; ?>
+        <?php if ($q !== ''): ?> matching “<?= h($q) ?>”<?php endif; ?>
         <?php if ($status !== ''): ?> with status <?= h($status) ?><?php endif; ?>
         <?php if (count($ads) === 200): ?> (the first 200 — search to narrow it)<?php endif; ?>
     </p>
@@ -182,7 +187,7 @@ require __DIR__ . '/header.php';
         <table>
             <thead>
                 <tr>
-                    <th>Image</th>
+                    <th>Media</th>
                     <th>Ad</th>
                     <th>Zone</th>
                     <?php if ($isAdmin && $ownerFilter < 1): ?>
@@ -200,15 +205,23 @@ require __DIR__ . '/header.php';
                     <tr>
                         <td class="thumb-cell">
                             <a href="ad.php?id=<?= (int) $ad['id'] ?>">
-                                <img class="ad-thumb"
-                                     src="<?= h(adImageUrl((string) $ad['image_path'])) ?>"
-                                     alt="<?= h((string) $ad['alt_text']) ?>">
+                                <?php if (($ad['ad_type'] ?? 'image') === 'video'): ?>
+                                    <video class="ad-thumb" muted playsinline preload="metadata"
+                                           src="<?= h(adImageUrl((string) $ad['video_path'])) ?>"></video>
+                                <?php else: ?>
+                                    <img class="ad-thumb"
+                                         src="<?= h(adImageUrl((string) $ad['image_path'])) ?>"
+                                         alt="<?= h((string) $ad['alt_text']) ?>">
+                                <?php endif; ?>
                             </a>
                         </td>
                         <td>
                             <a href="ad.php?id=<?= (int) $ad['id'] ?>">
                                 <?= h((string) $ad['name']) ?>
                             </a>
+                            <?php if (($ad['ad_type'] ?? 'image') === 'video'): ?>
+                                <div class="note">Video, <?= (int) $ad['duration_seconds'] ?>s</div>
+                            <?php endif; ?>
                         </td>
                         <td><?= h((string) $ad['zone']) ?></td>
                         <?php if ($isAdmin && $ownerFilter < 1): ?>
@@ -221,6 +234,9 @@ require __DIR__ . '/header.php';
                         <?php endif; ?>
                         <td class="status-<?= h((string) $ad['status']) ?>">
                             <?= h(ucfirst((string) $ad['status'])) ?>
+                            <?php if ($ad['status'] === 'paused' && (string) $ad['pause_reason'] !== ''): ?>
+                                <div class="note"><?= h(adsPauseReasonShort((string) $ad['pause_reason'])) ?></div>
+                            <?php endif; ?>
                         </td>
                         <td class="num"><?= (int) $ad['impressions'] ?></td>
                         <td class="num"><?= (int) $ad['clicks'] ?></td>

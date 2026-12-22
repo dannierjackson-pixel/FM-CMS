@@ -183,27 +183,69 @@ function walletBalanceCents(PDO $pdo, int $userId): int
 }
 
 /**
+ * Read one ad server setting from the settings table.
+ */
+function adsSettingGet(PDO $pdo, string $key, string $default = ''): string
+{
+    try {
+        $stmt = $pdo->prepare(
+            'SELECT setting_value FROM settings WHERE setting_key = :key LIMIT 1'
+        );
+        $stmt->execute(['key' => $key]);
+        $row = $stmt->fetch();
+        if ($row !== false && isset($row['setting_value'])) {
+            return (string) $row['setting_value'];
+        }
+    } catch (Throwable $e) {
+        // Table not available yet.
+    }
+    return $default;
+}
+
+/**
+ * Save one ad server setting.
+ */
+function adsSettingSet(PDO $pdo, string $key, string $value): void
+{
+    $stmt = $pdo->prepare(
+        'INSERT INTO settings (setting_key, setting_value) VALUES (:key, :value)
+         ON DUPLICATE KEY UPDATE setting_value = :value2'
+    );
+    $stmt->execute([
+        'key' => $key,
+        'value' => (string) $value,
+        'value2' => (string) $value,
+    ]);
+}
+
+/**
  * Ad prices and the free impression allowance.
  *
- * Keys: cpc_cents (per click), cpm_cents (per 1,000 impressions),
- * free_impressions (free impressions for each ad).
- * Returns the defaults when the settings table does not exist yet.
+ * Image and video ads have separate CPU/CPM prices. The other settings
+ * control budget alerts, expiry alerts and low wallet alerts.
  *
- * @return array{cpc_cents: int, cpm_cents: int, free_impressions: int}
+ * @return array<string, int>
  */
 function adsPricing(PDO $pdo): array
 {
     $pricing = [
-        'cpc_cents'        => 0,
-        'cpm_cents'        => 0,
-        'free_impressions' => 1000,
+        'cpc_cents'                => 0,
+        'cpm_cents'                => 0,
+        'video_cpc_cents'          => 0,
+        'video_cpm_cents'          => 0,
+        'free_impressions'         => 1000,
+        'low_budget_alert_percent' => 20,
+        'expiry_alert_days'        => 3,
+        'wallet_low_alert_cents'   => 500,
     ];
 
     try {
         $stmt = $pdo->query(
             "SELECT setting_key, setting_value
              FROM settings
-             WHERE setting_key IN ('cpc_cents', 'cpm_cents', 'free_impressions')"
+             WHERE setting_key IN ('cpc_cents', 'cpm_cents', 'video_cpc_cents', 'video_cpm_cents',
+                                   'free_impressions', 'low_budget_alert_percent',
+                                   'expiry_alert_days', 'wallet_low_alert_cents')"
         );
         foreach ($stmt->fetchAll() as $row) {
             $key = (string) $row['setting_key'];
@@ -219,18 +261,48 @@ function adsPricing(PDO $pdo): array
 }
 
 /**
- * Save the ad prices.
+ * Save the ad prices and alert settings.
  */
-function adsSavePricing(PDO $pdo, int $cpcCents, int $cpmCents, int $freeImpressions): void
-{
-    $stmt = $pdo->prepare(
-        'INSERT INTO settings (setting_key, setting_value) VALUES (?, ?)
-         ON DUPLICATE KEY UPDATE setting_value = ?'
-    );
+function adsSavePricing(
+    PDO $pdo,
+    int $cpcCents,
+    int $cpmCents,
+    int $freeImpressions,
+    int $videoCpcCents = 0,
+    int $videoCpmCents = 0,
+    int $lowBudgetPercent = 20,
+    int $expiryAlertDays = 3,
+    int $walletLowAlertCents = 500
+): void {
+    adsSettingSet($pdo, 'cpc_cents', (string) $cpcCents);
+    adsSettingSet($pdo, 'cpm_cents', (string) $cpmCents);
+    adsSettingSet($pdo, 'video_cpc_cents', (string) $videoCpcCents);
+    adsSettingSet($pdo, 'video_cpm_cents', (string) $videoCpmCents);
+    adsSettingSet($pdo, 'free_impressions', (string) $freeImpressions);
+    adsSettingSet($pdo, 'low_budget_alert_percent', (string) max(0, min(100, $lowBudgetPercent)));
+    adsSettingSet($pdo, 'expiry_alert_days', (string) max(0, min(365, $expiryAlertDays)));
+    adsSettingSet($pdo, 'wallet_low_alert_cents', (string) max(0, $walletLowAlertCents));
+}
 
-    foreach ([['cpc_cents', $cpcCents], ['cpm_cents', $cpmCents], ['free_impressions', $freeImpressions]] as [$key, $value]) {
-        $stmt->execute([$key, (string) $value, (string) $value]);
+/**
+ * Click and impression prices for one ad type.
+ *
+ * @param array<string, int> $pricing
+ * @return array{cpc_cents: int, cpm_cents: int}
+ */
+function adsAdRates(array $pricing, string $adType): array
+{
+    if ($adType === 'video') {
+        return [
+            'cpc_cents' => max(0, (int) ($pricing['video_cpc_cents'] ?? 0)),
+            'cpm_cents' => max(0, (int) ($pricing['video_cpm_cents'] ?? 0)),
+        ];
     }
+
+    return [
+        'cpc_cents' => max(0, (int) ($pricing['cpc_cents'] ?? 0)),
+        'cpm_cents' => max(0, (int) ($pricing['cpm_cents'] ?? 0)),
+    ];
 }
 
 /**
@@ -257,38 +329,38 @@ function dollarsToCents(string $text): ?int
 /**
  * One plain sentence about the current prices, for advertisers.
  *
- * @param array{cpc_cents: int, cpm_cents: int, free_impressions: int} $pricing
+ * @param array<string, int> $pricing
  */
 function adsPricingSummary(array $pricing): string
 {
     $free = max(0, (int) ($pricing['free_impressions'] ?? 0));
-    $cpm  = max(0, (int) ($pricing['cpm_cents'] ?? 0));
-    $cpc  = max(0, (int) ($pricing['cpc_cents'] ?? 0));
+    $parts = [];
 
-    $costs = [];
-
-    if ($cpm > 0) {
-        $costs[] = '1,000 impressions cost $' . dollarsFromCents($cpm);
+    foreach (['image' => 'Image ads', 'video' => 'Video ads'] as $type => $label) {
+        $rates = adsAdRates($pricing, $type);
+        $costs = [];
+        if ($rates['cpm_cents'] > 0) {
+            $costs[] = '$' . dollarsFromCents($rates['cpm_cents']) . ' per 1,000 impressions';
+        }
+        if ($rates['cpc_cents'] > 0) {
+            $costs[] = '$' . dollarsFromCents($rates['cpc_cents']) . ' per click';
+        }
+        if ($costs !== []) {
+            $parts[] = $label . ': ' . implode(' and ', $costs);
+        }
     }
-    if ($cpc > 0) {
-        $costs[] = 'each click costs $' . dollarsFromCents($cpc);
-    }
 
-    if ($costs === []) {
+    if ($parts === []) {
         return $free > 0
             ? 'Each ad gets ' . number_format($free) . ' free impressions. Ads run free after that.'
             : 'Ads run free. There is no charge for impressions or clicks.';
     }
 
-    $costText = count($costs) === 1
-        ? $costs[0]
-        : $costs[0] . ' and ' . $costs[1];
-
     $freeText = $free > 0
         ? 'Each ad gets ' . number_format($free) . ' free impressions. After that, '
         : '';
 
-    return $freeText . ucfirst($costText) . '. These charges are paid from your wallet.';
+    return $freeText . implode('; ', $parts) . '. These charges are paid from your wallet.';
 }
 
 /**
@@ -329,7 +401,7 @@ function stripeIsConfigured(): bool
  * @param array<string, mixed> $params
  * @return array<string, mixed>
  */
-function stripeRequest(string $method, string $path, array $params = []): array
+function stripeRequest(string $method, string $path, array $params = [], array $extraHeaders = []): array
 {
     if (!stripeIsConfigured()) {
         throw new RuntimeException('Stripe is not configured.');
@@ -341,10 +413,10 @@ function stripeRequest(string $method, string $path, array $params = []): array
         throw new RuntimeException('Could not initialize HTTP client.');
     }
 
-    $headers = [
+    $headers = array_merge([
         'Authorization: Bearer ' . STRIPE_SECRET_KEY,
         'Content-Type: application/x-www-form-urlencoded',
-    ];
+    ], $extraHeaders);
 
     $opts = [
         CURLOPT_RETURNTRANSFER => true,
@@ -443,4 +515,1290 @@ function stripeVerifyAndParseWebhook(string $payload, string $sigHeader, string 
     }
 
     return $event;
+}
+
+// ---------------------------------------------------------------------------
+// Video upload helpers
+// ---------------------------------------------------------------------------
+
+/**
+ * Check and store one uploaded ad video (MP4 or WebM).
+ * Returns the database path ("uploads/name.ext") when the file is good.
+ */
+function adsStoreUploadedVideo(array $file, ?string &$error = null): ?string
+{
+    $error = '';
+
+    if (!isset($file['error']) || $file['error'] !== UPLOAD_ERR_OK) {
+        $error = 'Choose a video file smaller than 25 MB.';
+        return null;
+    }
+
+    if ((int) ($file['size'] ?? 0) > ADS_MAX_VIDEO_UPLOAD_BYTES) {
+        $error = 'The video must be no larger than 25 MB.';
+        return null;
+    }
+
+    $tmpPath = (string) ($file['tmp_name'] ?? '');
+    $allowed = ADS_ALLOWED_VIDEO_TYPES;
+
+    if ($tmpPath === '' || !is_uploaded_file($tmpPath)) {
+        $error = 'Upload a valid MP4 or WebM video.';
+        return null;
+    }
+
+    $finfo = new finfo(FILEINFO_MIME_TYPE);
+    $mime  = $finfo->file($tmpPath);
+
+    if (!is_string($mime) || !isset($allowed[$mime])) {
+        $error = 'Upload a valid MP4 or WebM video.';
+        return null;
+    }
+
+    $uploadDir = __DIR__ . '/uploads';
+
+    if (!is_dir($uploadDir) && !mkdir($uploadDir, 0755, true)) {
+        $error = 'Could not prepare the upload directory.';
+        return null;
+    }
+
+    if (!is_writable($uploadDir)) {
+        $error = 'The upload directory is not writable.';
+        return null;
+    }
+
+    $filename = bin2hex(random_bytes(24)) . '.' . $allowed[$mime];
+
+    if (!move_uploaded_file($tmpPath, $uploadDir . '/' . $filename)) {
+        $error = 'The video could not be saved.';
+        return null;
+    }
+
+    return 'uploads/' . $filename;
+}
+
+/**
+ * Read the duration of an MP4 file from its mvhd or mdhd box.
+ * Returns seconds, or null when the length cannot be read.
+ */
+function adsMp4DurationFromString(string $data): ?float
+{
+    $len = strlen($data);
+    $found = [];
+
+    $walk = function (int $start, int $end, int $depth) use (&$walk, $data, &$found): void {
+        $pos = $start;
+        while ($pos + 8 <= $end) {
+            $size = unpack('N', substr($data, $pos, 4))[1];
+            $type = substr($data, $pos + 4, 4);
+            $header = 8;
+            if ($size === 1) {
+                if ($pos + 16 > $end) {
+                    return;
+                }
+                $hi = unpack('N', substr($data, $pos + 8, 4))[1];
+                $lo = unpack('N', substr($data, $pos + 12, 4))[1];
+                $size = ($hi * 4294967296) + $lo;
+                $header = 16;
+            } elseif ($size === 0) {
+                $size = $end - $pos;
+            }
+            if ($size < $header || $pos + $size > $end) {
+                return;
+            }
+            $payload = $pos + $header;
+            $payloadEnd = $pos + $size;
+
+            if ($type === 'mvhd' || $type === 'mdhd') {
+                $p = substr($data, $payload, min($payloadEnd - $payload, 32));
+                if (strlen($p) >= 20) {
+                    if (ord($p[0]) === 1 && strlen($p) >= 32) {
+                        $scale = unpack('N', substr($p, 20, 4))[1];
+                        $hi = unpack('N', substr($p, 24, 4))[1];
+                        $lo = unpack('N', substr($p, 28, 4))[1];
+                        $dur = ($hi * 4294967296) + $lo;
+                    } else {
+                        $scale = unpack('N', substr($p, 12, 4))[1];
+                        $dur = unpack('N', substr($p, 16, 4))[1];
+                    }
+                    if ($scale > 0 && $dur > 0) {
+                        $found[] = $dur / $scale;
+                    }
+                }
+            } elseif ($depth < 3 && in_array($type, ['moov', 'trak', 'mdia', 'mvex'], true)) {
+                $walk($payload, $payloadEnd, $depth + 1);
+            }
+
+            $pos = $payloadEnd;
+        }
+    };
+
+    $walk(0, $len, 0);
+
+    return $found === [] ? null : max($found);
+}
+
+/**
+ * Read an EBML element id or size. Returns [value, length] or null.
+ */
+function adsEbmlRead(string $data, int $pos, bool $isId): ?array
+{
+    if ($pos >= strlen($data)) {
+        return null;
+    }
+    $first = ord($data[$pos]);
+    $length = 0;
+    for ($i = 0; $i < 8; $i++) {
+        if ($first & (1 << (7 - $i))) {
+            $length = $i + 1;
+            break;
+        }
+    }
+    if ($length === 0 || $pos + $length > strlen($data)) {
+        return null;
+    }
+    if ($isId) {
+        return [substr($data, $pos, $length), $length];
+    }
+    $mask = (1 << (8 - $length)) - 1;
+    $value = $first & $mask;
+    $allOnes = $mask;
+    for ($i = 1; $i < $length; $i++) {
+        $value = ($value * 256) + ord($data[$pos + $i]);
+        $allOnes = ($allOnes * 256) + 255;
+    }
+    return [$value === $allOnes ? -1 : $value, $length];
+}
+
+/**
+ * Read the duration of a WebM file from its Info element.
+ * Returns seconds, or null when the length cannot be read.
+ */
+function adsWebmDurationFromString(string $data): ?float
+{
+    $len = strlen($data);
+    $pos = 0;
+    while ($pos < $len) {
+        $id = adsEbmlRead($data, $pos, true);
+        if ($id === null) {
+            return null;
+        }
+        $size = adsEbmlRead($data, $pos + $id[1], false);
+        if ($size === null) {
+            return null;
+        }
+        $dataStart = $pos + $id[1] + $size[1];
+
+        if ($id[0] === "\x18\x53\x80\x67") {
+            $segEnd = $size[0] < 0 ? $len : min($len, $dataStart + $size[0]);
+            $p = $dataStart;
+            while ($p < $segEnd) {
+                $cid = adsEbmlRead($data, $p, true);
+                if ($cid === null) {
+                    return null;
+                }
+                $csize = adsEbmlRead($data, $p + $cid[1], false);
+                if ($csize === null) {
+                    return null;
+                }
+                $cstart = $p + $cid[1] + $csize[1];
+                if ($cid[0] === "\x15\x49\xA9\x66") {
+                    if ($csize[0] < 0 || $cstart + $csize[0] > $segEnd) {
+                        return null;
+                    }
+                    $infoEnd = $cstart + $csize[0];
+                    $scale = 1000000;
+                    $duration = null;
+                    $q = $cstart;
+                    while ($q < $infoEnd) {
+                        $eid = adsEbmlRead($data, $q, true);
+                        if ($eid === null) {
+                            break;
+                        }
+                        $esize = adsEbmlRead($data, $q + $eid[1], false);
+                        if ($esize === null || $esize[0] < 0) {
+                            break;
+                        }
+                        $estart = $q + $eid[1] + $esize[1];
+                        $raw = substr($data, $estart, $esize[0]);
+                        if ($eid[0] === "\x2A\xD7\xB1" && $esize[0] >= 1 && $esize[0] <= 8) {
+                            $scale = 0;
+                            for ($i = 0; $i < $esize[0]; $i++) {
+                                $scale = ($scale * 256) + ord($raw[$i]);
+                            }
+                        } elseif ($eid[0] === "\x44\x89" && $esize[0] === 4) {
+                            $duration = unpack('G', $raw)[1];
+                        } elseif ($eid[0] === "\x44\x89" && $esize[0] === 8) {
+                            $duration = unpack('E', $raw)[1];
+                        }
+                        $q = $estart + $esize[0];
+                    }
+                    if ($duration === null || $scale <= 0 || !is_finite($duration) || $duration <= 0) {
+                        return null;
+                    }
+                    $seconds = ($duration * $scale) / 1000000000.0;
+                    return $seconds > 0 ? $seconds : null;
+                }
+                if ($cid[0] === "\x1F\x43\xB6\x75" || $csize[0] < 0) {
+                    return null;
+                }
+                $p = $cstart + $csize[0];
+            }
+            return null;
+        }
+
+        if ($size[0] < 0 || $dataStart + $size[0] > $len) {
+            return null;
+        }
+        $pos = $dataStart + $size[0];
+    }
+    return null;
+}
+
+/**
+ * Check the uploaded video length on the server and return whole seconds.
+ * Returns null and sets $error when the file has no readable length or is too long.
+ */
+function adsVideoDurationSeconds(string $uploadPath, ?string &$error = null): ?int
+{
+    $error = '';
+    $base = realpath(__DIR__ . '/uploads');
+    if ($base === false) {
+        $error = 'The uploaded video could not be found.';
+        return null;
+    }
+    $rel = ltrim($uploadPath, '/');
+    if (stripos($rel, 'uploads/') === 0) {
+        $rel = substr($rel, 8);
+    }
+    $file = realpath($base . DIRECTORY_SEPARATOR . $rel);
+    if ($file === false || !is_file($file) || !str_starts_with($file, $base . DIRECTORY_SEPARATOR)) {
+        $error = 'The uploaded video could not be found.';
+        return null;
+    }
+
+    $data = file_get_contents($file);
+    if ($data === false || $data === '') {
+        $error = 'The uploaded video could not be read.';
+        return null;
+    }
+
+    $seconds = str_starts_with($data, "\x1A\x45\xDF\xA3")
+        ? adsWebmDurationFromString($data)
+        : adsMp4DurationFromString($data);
+
+    if ($seconds === null || !is_finite($seconds) || $seconds <= 0) {
+        $error = 'Could not read the video length. Use a standard MP4 or WebM file.';
+        return null;
+    }
+
+    if ($seconds > ADS_MAX_VIDEO_DURATION + 0.05) {
+        $error = 'The video is ' . (int) round($seconds) . ' seconds long. The limit is 60 seconds.';
+        return null;
+    }
+
+    return max(1, min(ADS_MAX_VIDEO_DURATION, (int) round($seconds)));
+}
+
+// ---------------------------------------------------------------------------
+// Daily stats
+// ---------------------------------------------------------------------------
+
+/**
+ * Add one impression or click to the event log and the daily totals.
+ */
+function adsRecordAdEvent(PDO $pdo, int $adId, string $eventType): void
+{
+    $columns = ['impression' => 'impressions', 'click' => 'clicks'];
+    if (!isset($columns[$eventType])) {
+        return;
+    }
+
+    $event = $pdo->prepare(
+        "INSERT INTO ad_events (ad_id, event_type) VALUES (:ad_id, :type)"
+    );
+    $event->execute(['ad_id' => $adId, 'type' => $eventType]);
+
+    $column = $columns[$eventType];
+    $daily = $pdo->prepare(
+        "INSERT INTO ad_daily_stats (ad_id, stat_date, {$column})
+         VALUES (:ad_id, :stat_date, 1)
+         ON DUPLICATE KEY UPDATE {$column} = {$column} + 1"
+    );
+    $daily->execute(['ad_id' => $adId, 'stat_date' => date('Y-m-d')]);
+}
+
+/**
+ * Daily impression and click counts for one ad, oldest day first.
+ *
+ * @return list<array{date: string, impressions: int, clicks: int}>
+ */
+function adsAdDailyStats(PDO $pdo, int $adId, int $days = 14): array
+{
+    $days = max(1, min(90, $days));
+    $start = new DateTimeImmutable('today -' . ($days - 1) . ' days');
+    $byDate = [];
+
+    try {
+        $stmt = $pdo->prepare(
+            'SELECT stat_date, impressions, clicks
+             FROM ad_daily_stats
+             WHERE ad_id = :ad_id AND stat_date >= :start
+             ORDER BY stat_date ASC'
+        );
+        $stmt->execute(['ad_id' => $adId, 'start' => $start->format('Y-m-d')]);
+        foreach ($stmt->fetchAll() as $row) {
+            $byDate[(string) $row['stat_date']] = $row;
+        }
+    } catch (Throwable $e) {
+        // Show zero counts when the statistics table is not ready.
+    }
+
+    $rows = [];
+    for ($i = 0; $i < $days; $i++) {
+        $date = $start->modify('+' . $i . ' days')->format('Y-m-d');
+        $rows[] = [
+            'date' => $date,
+            'impressions' => isset($byDate[$date]) ? (int) $byDate[$date]['impressions'] : 0,
+            'clicks' => isset($byDate[$date]) ? (int) $byDate[$date]['clicks'] : 0,
+        ];
+    }
+
+    return $rows;
+}
+
+/**
+ * Small bar chart for one daily count column. Works with CSS only.
+ *
+ * @param list<array{date: string, impressions: int, clicks: int}> $rows
+ */
+function adsDailyChartHtml(array $rows, string $key, string $title, string $unit): string
+{
+    $max = 0;
+    $total = 0;
+    foreach ($rows as $row) {
+        $value = (int) ($row[$key] ?? 0);
+        $max = max($max, $value);
+        $total += $value;
+    }
+
+    $html = '<div class="stat-chart-block">'
+        . '<h3>' . h($title) . ' <span class="note">(last ' . count($rows)
+        . ' days · total ' . number_format($total) . ')</span></h3>'
+        . '<div class="stat-chart-scroll"><div class="stat-chart" role="img" aria-label="'
+        . h($title) . '">';
+
+    foreach ($rows as $row) {
+        $value = (int) ($row[$key] ?? 0);
+        $height = $max > 0 ? (int) round($value / $max * 100) : 0;
+        $date = new DateTimeImmutable((string) $row['date']);
+        $tip = $date->format('M j, Y') . ': ' . number_format($value) . ' ' . $unit;
+        $html .= '<div class="stat-chart-col" title="' . h($tip) . '">'
+            . '<div class="stat-chart-bar" style="height:' . $height . '%"></div>'
+            . '<span class="stat-chart-label">' . h($date->format('M j')) . '</span>'
+            . '</div>';
+    }
+
+    $html .= '</div></div></div>';
+    return $html;
+}
+
+// ---------------------------------------------------------------------------
+// Budgets, expiry and alerts
+// ---------------------------------------------------------------------------
+
+/**
+ * Read a budget typed by an advertiser. Returns cents, or null when invalid.
+ * An empty field or 0 means no limit.
+ */
+function adsBudgetToCents(string $text): ?int
+{
+    $text = trim($text);
+    if ($text === '') {
+        return 0;
+    }
+    if (!preg_match('/^\d{1,7}(\.\d{1,2})?$/', $text)) {
+        return null;
+    }
+    $cents = (int) round(((float) $text) * 100);
+    if ($cents < 0 || $cents > 100000000) {
+        return null;
+    }
+    return $cents;
+}
+
+/**
+ * Read an optional end date typed by an advertiser. Empty means no end date.
+ * Returns YYYY-MM-DD, an empty string, or null when invalid or in the past.
+ */
+function adsExpiresDateToDb(string $text): ?string
+{
+    $text = trim($text);
+    if ($text === '') {
+        return '';
+    }
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $text)) {
+        return null;
+    }
+    try {
+        $date = new DateTimeImmutable($text);
+    } catch (Throwable $e) {
+        return null;
+    }
+    if ($date->format('Y-m-d') !== $text || $text < date('Y-m-d')) {
+        return null;
+    }
+    return $text;
+}
+
+/**
+ * Money spent so far on one ad. Set $todayOnly to true for today only.
+ */
+function adsAdSpendCents(PDO $pdo, int $adId, bool $todayOnly = false): int
+{
+    try {
+        $sql = 'SELECT COALESCE(SUM(spend_cents), 0) FROM ad_daily_stats WHERE ad_id = :ad_id';
+        $params = ['ad_id' => $adId];
+        if ($todayOnly) {
+            $sql .= ' AND stat_date = :today';
+            $params['today'] = date('Y-m-d');
+        }
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute($params);
+        return (int) $stmt->fetchColumn();
+    } catch (Throwable $e) {
+        return 0;
+    }
+}
+
+/**
+ * Charge an ad owner wallet and add the charge to the ad daily spend.
+ */
+function adsChargeAdWallet(PDO $pdo, int $userId, int $adId, int $cents, string $description): void
+{
+    $cents = (int) $cents;
+    if ($cents <= 0) {
+        return;
+    }
+
+    adsChargeWallet($pdo, $userId, $cents, $description);
+
+    $stmt = $pdo->prepare(
+        "INSERT INTO ad_daily_stats (ad_id, stat_date, spend_cents)
+         VALUES (:ad_id, :stat_date, :cents)
+         ON DUPLICATE KEY UPDATE spend_cents = spend_cents + VALUES(spend_cents)"
+    );
+    $stmt->execute(['ad_id' => $adId, 'stat_date' => date('Y-m-d'), 'cents' => $cents]);
+}
+
+/**
+ * Budget, expiry, and pause state for one ad.
+ *
+ * @param array<string, int> $pricing
+ * @param array<string, mixed> $ad
+ * @return array<string, mixed>
+ */
+function adsAdAlertState(array $pricing, array $ad, int $totalSpent, int $todaySpent, string $today = ''): array
+{
+    $today = $today !== '' ? $today : date('Y-m-d');
+    $totalBudget = max(0, (int) ($ad['total_budget_cents'] ?? 0));
+    $dailyBudget = max(0, (int) ($ad['daily_budget_cents'] ?? 0));
+    $totalSpent = max(0, $totalSpent);
+    $todaySpent = max(0, $todaySpent);
+
+    $lowPercent = max(0, min(100, (int) ($pricing['low_budget_alert_percent'] ?? 20)));
+    $expiryDays = max(0, min(365, (int) ($pricing['expiry_alert_days'] ?? 3)));
+
+    $expiresAt = '';
+    if (!empty($ad['expires_at']) && (string) $ad['expires_at'] !== '0000-00-00') {
+        $expiresAt = substr((string) $ad['expires_at'], 0, 10);
+    }
+
+    $daysLeft = null;
+    if ($expiresAt !== '') {
+        try {
+            $dateToday = new DateTimeImmutable($today);
+            $dateExpires = new DateTimeImmutable($expiresAt);
+            $daysLeft = (int) $dateToday->diff($dateExpires)->format('%r%a');
+        } catch (Throwable $e) {
+            $expiresAt = '';
+            $daysLeft = null;
+        }
+    }
+
+    $totalRemaining = $totalBudget > 0 ? max(0, $totalBudget - $totalSpent) : 0;
+    $dailyRemaining = $dailyBudget > 0 ? max(0, $dailyBudget - $todaySpent) : 0;
+    $totalThreshold = ($lowPercent > 0 && $totalBudget > 0) ? max(1, (int) round($totalBudget * $lowPercent / 100)) : 0;
+    $dailyThreshold = ($lowPercent > 0 && $dailyBudget > 0) ? max(1, (int) round($dailyBudget * $lowPercent / 100)) : 0;
+
+    return [
+        'today' => $today,
+        'total_budget' => $totalBudget,
+        'daily_budget' => $dailyBudget,
+        'total_spent' => $totalSpent,
+        'today_spent' => $todaySpent,
+        'total_remaining' => $totalRemaining,
+        'daily_remaining' => $dailyRemaining,
+        'total_reached' => ($totalBudget > 0 && $totalSpent >= $totalBudget),
+        'daily_reached' => ($dailyBudget > 0 && $todaySpent >= $dailyBudget),
+        'expired' => ($expiresAt !== '' && $daysLeft !== null && $daysLeft < 0),
+        'expires_at' => $expiresAt,
+        'days_left' => $daysLeft,
+        'low_budget' => ($totalThreshold > 0 && $totalBudget > 0 && $totalRemaining > 0 && $totalRemaining <= $totalThreshold),
+        'low_daily_budget' => ($dailyThreshold > 0 && $dailyBudget > 0 && $dailyRemaining > 0 && $dailyRemaining <= $dailyThreshold),
+        'expiring' => ($expiresAt !== '' && $daysLeft !== null && $expiryDays > 0 && $daysLeft >= 0 && $daysLeft <= $expiryDays),
+        'low_budget_percent' => $lowPercent,
+        'expiry_alert_days' => $expiryDays,
+    ];
+}
+
+/**
+ * Alert items for one ad: low budget, low daily budget, and ending soon.
+ *
+ * @param array<string, int> $pricing
+ * @param array<string, mixed> $ad
+ * @return array{0: array<string, mixed>, 1: list<array<string, mixed>>}
+ */
+function adsAdAlertItems(array $pricing, array $ad, int $totalSpent, int $todaySpent, string $today = ''): array
+{
+    $state = adsAdAlertState($pricing, $ad, $totalSpent, $todaySpent, $today);
+    $items = [];
+
+    if ($state['low_budget']) {
+        $items[] = [
+            'type' => 'low_budget',
+            'key' => 'total:' . $state['total_budget'],
+            'top_up' => true,
+            'remaining' => $state['total_remaining'],
+            'budget' => $state['total_budget'],
+            'message' => 'Total budget is low: $' . dollarsFromCents($state['total_remaining'])
+                . ' left of $' . dollarsFromCents($state['total_budget']) . '.',
+        ];
+    }
+
+    if ($state['low_daily_budget']) {
+        $items[] = [
+            'type' => 'low_daily_budget',
+            'key' => 'daily:' . $state['today'] . ':' . $state['daily_budget'],
+            'top_up' => true,
+            'remaining' => $state['daily_remaining'],
+            'budget' => $state['daily_budget'],
+            'message' => 'Today’s budget is low: $' . dollarsFromCents($state['daily_remaining'])
+                . ' left of $' . dollarsFromCents($state['daily_budget']) . '.',
+        ];
+    }
+
+    if ($state['expiring']) {
+        $date = new DateTimeImmutable($state['expires_at']);
+        $expiresOn = $date->format('M j, Y');
+        $daysLeft = (int) $state['days_left'];
+        $expireText = $daysLeft === 0 ? 'today' : 'in ' . $daysLeft . ' day' . ($daysLeft === 1 ? '' : 's');
+        $items[] = [
+            'type' => 'expiry',
+            'key' => 'expiry:' . $state['expires_at'],
+            'expires_on' => $expiresOn,
+            'expire_text' => $expireText,
+            'message' => $daysLeft === 0
+                ? 'This ad ends today and pauses after today.'
+                : 'This ad ends on ' . $expiresOn . ' (' . $daysLeft . ' day' . ($daysLeft === 1 ? '' : 's') . ' left).',
+        ];
+    }
+
+    return [$state, $items];
+}
+
+function adsPauseReasonShort(string $reason): string
+{
+    return match ($reason) {
+        'total_budget' => 'Total budget reached',
+        'daily_budget' => 'Daily budget reached (starts again tomorrow)',
+        'expiry' => 'End date passed',
+        'wallet' => 'Wallet empty (pauses until you add funds)',
+        default => '',
+    };
+}
+
+function adsPauseReasonText(string $reason): string
+{
+    return match ($reason) {
+        'total_budget' => 'This ad is paused because it reached its total budget. Raise the total budget and send the ad for review to start it again.',
+        'daily_budget' => 'This ad is paused because it reached today’s budget. It starts again tomorrow.',
+        'expiry' => 'This ad is paused because its end date has passed. Change the end date and send the ad for review to start it again.',
+        'wallet' => 'This ad is paused because your wallet is empty. Add funds to start it again. It starts again automatically after a top-up.',
+        default => 'This ad is paused, so it does not show on the site.',
+    };
+}
+
+function adsClaimAdAlert(PDO $pdo, int $adId, string $type, string $key): bool
+{
+    $check = $pdo->prepare(
+        'SELECT id FROM ad_alerts WHERE ad_id = :ad_id AND alert_type = :type AND alert_key = :key LIMIT 1'
+    );
+    $check->execute(['ad_id' => $adId, 'type' => $type, 'key' => $key]);
+    if ($check->fetchColumn()) {
+        return false;
+    }
+    $stmt = $pdo->prepare(
+        'INSERT IGNORE INTO ad_alerts (ad_id, alert_type, alert_key)
+         VALUES (:ad_id, :type, :key)'
+    );
+    $stmt->execute(['ad_id' => $adId, 'type' => $type, 'key' => $key]);
+    return true;
+}
+
+function adsReleaseAdAlert(PDO $pdo, int $adId, string $type, string $key): void
+{
+    $stmt = $pdo->prepare(
+        'DELETE FROM ad_alerts WHERE ad_id = :ad_id AND alert_type = :type AND alert_key = :key'
+    );
+    $stmt->execute(['ad_id' => $adId, 'type' => $type, 'key' => $key]);
+}
+
+/**
+ * Send one plain HTML alert email with PHP mail(). Returns true when accepted.
+ */
+function adsSendAlertEmail(string $to, string $subject, string $bodyHtml): bool
+{
+    $to = trim($to);
+    if ($to === '' || !filter_var($to, FILTER_VALIDATE_EMAIL)) {
+        return false;
+    }
+
+    $from = trim(ADS_MAIL_FROM);
+    if ($from === '') {
+        $host = (string) parse_url((string) ADS_SITE_ORIGIN, PHP_URL_HOST);
+        if ($host === '') {
+            $host = 'localhost';
+        }
+        $from = 'no-reply@' . $host;
+    }
+
+    $headers = [
+        'From: FM Ad Server <' . $from . '>',
+        'MIME-Version: 1.0',
+        'Content-Type: text/html; charset=UTF-8',
+    ];
+
+    $html = '<!doctype html><html><body style="font-family:Arial,sans-serif;font-size:14px;color:#333;">'
+        . $bodyHtml . '</body></html>';
+
+    return @mail($to, $subject, $html, implode("\r\n", $headers));
+}
+
+/**
+ * Auto-pause ads for budget, expiry or an empty wallet, resume the automatic
+ * pauses when the blocker clears, and send the related email notices once.
+ */
+function adsProcessAdAlerts(PDO $pdo): int
+{
+    $pricing = adsPricing($pdo);
+    $today = date('Y-m-d');
+    $freeLimit = max(0, (int) $pricing['free_impressions']);
+    $lowWalletCents = max(0, (int) ($pricing['wallet_low_alert_cents'] ?? 500));
+
+    try {
+        $stmt = $pdo->query(
+            "SELECT a.id, a.owner_user_id, a.name, a.status, a.pause_reason, a.ad_type,
+                    a.daily_budget_cents, a.total_budget_cents, a.expires_at,
+                    u.email AS owner_email, u.display_name AS owner_name,
+                    u.status AS owner_status,
+                    (SELECT COUNT(*) FROM ad_events AS e
+                      WHERE e.ad_id = a.id AND e.event_type = 'impression') AS impression_count
+             FROM ads AS a
+             JOIN users AS u ON u.id = a.owner_user_id
+             WHERE a.status IN ('active', 'paused')"
+        );
+    } catch (Throwable $e) {
+        error_log('Ad alert scan failed: ' . $e->getMessage());
+        return 0;
+    }
+
+    $rows = $stmt->fetchAll();
+    if (!$rows) {
+        return 0;
+    }
+
+    $sent = 0;
+    $ownerCache = [];
+    $walletNeededOwners = [];
+
+    foreach ($rows as $ad) {
+        $adId = (int) $ad['id'];
+        $ownerId = (int) $ad['owner_user_id'];
+        $ownerEmail = trim((string) $ad['owner_email']);
+        $ownerName = (string) $ad['owner_name'];
+        $ownerStatus = (string) $ad['owner_status'];
+
+        if (!isset($ownerCache[$ownerId])) {
+            $ownerCache[$ownerId] = [
+                'balance' => walletBalanceCents($pdo, $ownerId),
+                'email' => $ownerEmail,
+                'display_name' => $ownerName,
+                'status' => $ownerStatus,
+            ];
+        }
+
+        $ownerData = $ownerCache[$ownerId];
+        $totalSpent = adsAdSpendCents($pdo, $adId, false);
+        $todaySpent = adsAdSpendCents($pdo, $adId, true);
+        [$state, $items] = adsAdAlertItems($pricing, $ad, $totalSpent, $todaySpent, $today);
+
+        $adType = ((string) ($ad['ad_type'] ?? 'image') === 'video') ? 'video' : 'image';
+        $rates = adsAdRates($pricing, $adType);
+        $hasPrices = ($rates['cpm_cents'] > 0 || $rates['cpc_cents'] > 0);
+        $walletBlocked = $hasPrices
+            && (int) ($ad['impression_count'] ?? 0) >= $freeLimit
+            && (int) $ownerData['balance'] <= 0;
+
+        $status = (string) $ad['status'];
+        $reason = (string) $ad['pause_reason'];
+        $pausedNow = false;
+        $resumedNow = false;
+
+        $newReason = '';
+        if ($state['expired']) {
+            $newReason = 'expiry';
+        } elseif ($state['total_reached']) {
+            $newReason = 'total_budget';
+        } elseif ($state['daily_reached']) {
+            $newReason = 'daily_budget';
+        } elseif ($walletBlocked) {
+            $newReason = 'wallet';
+        }
+
+        if ($status === 'active' && $newReason !== '') {
+            $update = $pdo->prepare(
+                "UPDATE ads SET status = 'paused', pause_reason = :reason
+                 WHERE id = :id AND status = 'active'"
+            );
+            $update->execute(['reason' => $newReason, 'id' => $adId]);
+            if ($update->rowCount() === 1) {
+                $status = 'paused';
+                $reason = $newReason;
+                $pausedNow = true;
+            }
+        } elseif ($status === 'paused' && in_array($reason, ['daily_budget', 'wallet'], true)) {
+            if ($newReason === '') {
+                $update = $pdo->prepare(
+                    "UPDATE ads SET status = 'active', pause_reason = ''
+                     WHERE id = :id AND status = 'paused' AND pause_reason = :old_reason"
+                );
+                $update->execute(['id' => $adId, 'old_reason' => $reason]);
+                if ($update->rowCount() === 1) {
+                    $status = 'active';
+                    $reason = '';
+                    $resumedNow = true;
+                }
+            } elseif ($newReason !== $reason) {
+                $update = $pdo->prepare(
+                    "UPDATE ads SET pause_reason = :reason
+                     WHERE id = :id AND status = 'paused' AND pause_reason = :old_reason"
+                );
+                $update->execute(['reason' => $newReason, 'id' => $adId, 'old_reason' => $reason]);
+                if ($update->rowCount() === 1) {
+                    $reason = $newReason;
+                }
+            }
+        }
+
+        $canEmail = ($ownerStatus === 'active' && $ownerEmail !== '');
+
+        if ($pausedNow && $canEmail) {
+            $body = '<p><b>Hello ' . h($ownerName) . '</b>,</p>'
+                . '<p>Your ad <b>' . h((string) $ad['name']) . '</b> is paused.</p>'
+                . '<p>' . h(adsPauseReasonText($reason)) . '</p>'
+                . '<p><a href="' . h(adsPublicUrl('top-up.php')) . '">Add funds to your wallet</a></p>'
+                . '<p><a href="' . h(adsPublicUrl('edit-ad.php?id=' . $adId)) . '">Edit your ad</a>'
+                . ' · <a href="' . h(adsPublicUrl('ad.php?id=' . $adId)) . '">Open your ad</a></p>';
+            if (adsSendAlertEmail($ownerEmail, 'Your ad is paused', $body)) {
+                $sent++;
+            }
+        }
+
+        if ($resumedNow && $canEmail) {
+            $body = '<p><b>Hello ' . h($ownerName) . '</b>,</p>'
+                . '<p>Your ad <b>' . h((string) $ad['name']) . '</b> is active again.</p>'
+                . '<p><a href="' . h(adsPublicUrl('ad.php?id=' . $adId)) . '">Open your ad</a></p>'
+                . '<p><a href="' . h(adsPublicUrl('dashboard.php')) . '">Open your dashboard</a></p>';
+            if (adsSendAlertEmail($ownerEmail, 'Your ad is running again', $body)) {
+                $sent++;
+            }
+        }
+
+        if ($hasPrices && (int) ($ad['impression_count'] ?? 0) >= $freeLimit && $status === 'active') {
+            $walletNeededOwners[$ownerId] = true;
+        }
+
+        if ($state['expired']) {
+            continue;
+        }
+        if (!($status === 'active' || ($status === 'paused' && $reason === 'daily_budget'))) {
+            continue;
+        }
+        if (!$canEmail) {
+            continue;
+        }
+
+        foreach ($items as $item) {
+            if (!adsClaimAdAlert($pdo, $adId, (string) $item['type'], (string) $item['key'])) {
+                continue;
+            }
+
+            if ($item['type'] === 'expiry') {
+                $subject = 'Your ad ends soon';
+                $body = '<p><b>Hello ' . h($ownerName) . '</b>,</p>'
+                    . '<p>Your ad <b>' . h((string) $ad['name']) . '</b> ends on '
+                    . h((string) $item['expires_on']) . ' (' . h((string) $item['expire_text']) . ').</p>'
+                    . '<p>When it ends, the ad pauses and stops showing.</p>'
+                    . '<p><a href="' . h(adsPublicUrl('ad.php?id=' . $adId)) . '">Open your ad</a></p>';
+            } elseif ($item['type'] === 'low_daily_budget') {
+                $subject = 'Today’s ad budget is low';
+                $body = '<p><b>Hello ' . h($ownerName) . '</b>,</p>'
+                    . '<p>Your ad <b>' . h((string) $ad['name']) . '</b> has $' . h(dollarsFromCents((int) $item['remaining']))
+                    . ' left in today’s budget of $' . h(dollarsFromCents((int) $item['budget'])) . '.</p>'
+                    . '<p>When today’s budget reaches zero, the ad pauses for the rest of the day and starts again tomorrow.</p>'
+                    . '<p><a href="' . h(adsPublicUrl('top-up.php')) . '">Add funds to your wallet</a></p>'
+                    . '<p><a href="' . h(adsPublicUrl('ad.php?id=' . $adId)) . '">Open your ad</a></p>';
+            } else {
+                $subject = 'Your ad budget is low';
+                $body = '<p><b>Hello ' . h($ownerName) . '</b>,</p>'
+                    . '<p>Your ad <b>' . h((string) $ad['name']) . '</b> has $' . h(dollarsFromCents((int) $item['remaining']))
+                    . ' left in its total budget of $' . h(dollarsFromCents((int) $item['budget'])) . '.</p>'
+                    . '<p>When the budget reaches zero, the ad pauses and stops showing.</p>'
+                    . '<p><a href="' . h(adsPublicUrl('top-up.php')) . '">Add funds to your wallet</a></p>'
+                    . '<p><a href="' . h(adsPublicUrl('ad.php?id=' . $adId)) . '">Open your ad</a></p>';
+            }
+
+            if (!adsSendAlertEmail($ownerEmail, $subject, $body)) {
+                adsReleaseAdAlert($pdo, $adId, (string) $item['type'], (string) $item['key']);
+            } else {
+                $sent++;
+            }
+        }
+    }
+
+    // Low wallet warnings: one email per low-balance period.
+    if ($lowWalletCents > 0) {
+        foreach ($ownerCache as $ownerId => $ownerData) {
+            $balance = (int) $ownerData['balance'];
+
+            if ($balance > $lowWalletCents) {
+                adsClearUserAlert($pdo, $ownerId, 'low_wallet');
+                continue;
+            }
+            if ($balance <= 0 || empty($walletNeededOwners[$ownerId])) {
+                continue;
+            }
+            if ((string) $ownerData['status'] !== 'active') {
+                continue;
+            }
+
+            $email = trim((string) $ownerData['email']);
+            if ($email === '') {
+                continue;
+            }
+
+            $alertKey = 'threshold:' . $lowWalletCents;
+            if (!adsClaimUserAlert($pdo, $ownerId, 'low_wallet', $alertKey)) {
+                continue;
+            }
+
+            $body = '<p><b>Hello ' . h((string) $ownerData['display_name']) . '</b>,</p>'
+                . '<p>Your ad wallet balance is $' . h(dollarsFromCents($balance))
+                . '. This is at or below the low balance warning of $' . h(dollarsFromCents($lowWalletCents)) . '.</p>'
+                . '<p>An ad pauses when it reaches the free impression limit and the wallet is empty. Add funds to keep it running.</p>'
+                . '<p><a href="' . h(adsPublicUrl('top-up.php')) . '">Add funds to your wallet</a></p>'
+                . '<p><a href="' . h(adsPublicUrl('dashboard.php')) . '">Open your dashboard</a></p>';
+
+            if (!adsSendAlertEmail($email, 'Your ad wallet balance is low', $body)) {
+                adsReleaseUserAlert($pdo, $ownerId, 'low_wallet', $alertKey);
+            } else {
+                $sent++;
+            }
+        }
+    }
+
+    return $sent;
+}
+
+function adsClaimUserAlert(PDO $pdo, int $userId, string $type, string $key): bool
+{
+    try {
+        $stmt = $pdo->prepare(
+            'INSERT IGNORE INTO user_alerts (user_id, alert_type, alert_key)
+             VALUES (:user_id, :type, :key)'
+        );
+        $stmt->execute(['user_id' => $userId, 'type' => $type, 'key' => $key]);
+        return $stmt->rowCount() > 0;
+    } catch (Throwable $e) {
+        return false;
+    }
+}
+
+function adsReleaseUserAlert(PDO $pdo, int $userId, string $type, string $key): void
+{
+    try {
+        $stmt = $pdo->prepare(
+            'DELETE FROM user_alerts WHERE user_id = :user_id AND alert_type = :type AND alert_key = :key'
+        );
+        $stmt->execute(['user_id' => $userId, 'type' => $type, 'key' => $key]);
+    } catch (Throwable $e) {
+        // Keep going when the alert table is not ready.
+    }
+}
+
+function adsClearUserAlert(PDO $pdo, int $userId, string $type): void
+{
+    try {
+        $stmt = $pdo->prepare(
+            'DELETE FROM user_alerts WHERE user_id = :user_id AND alert_type = :type'
+        );
+        $stmt->execute(['user_id' => $userId, 'type' => $type]);
+    } catch (Throwable $e) {
+        // Keep going when the alert table is not ready.
+    }
+}
+
+/**
+ * Send one weekly performance summary to each active user with ads.
+ * The week key prevents duplicate emails for the same ISO week.
+ */
+function adsSendWeeklySummaries(PDO $pdo): int
+{
+    $weekKey = 'week:' . date('o-\WW');
+    $startDate = date('Y-m-d', strtotime('today -6 days'));
+    $endDate = date('Y-m-d');
+
+    try {
+        $stmt = $pdo->query(
+            "SELECT u.id, u.email, u.display_name
+             FROM users AS u
+             WHERE u.status = 'active'
+               AND EXISTS (SELECT 1 FROM ads AS a WHERE a.owner_user_id = u.id)"
+        );
+        $users = $stmt->fetchAll();
+    } catch (Throwable $e) {
+        error_log('Weekly summary user scan failed: ' . $e->getMessage());
+        return 0;
+    }
+
+    if (!$users) {
+        return 0;
+    }
+
+    $sent = 0;
+
+    foreach ($users as $user) {
+        $userId = (int) $user['id'];
+        $email = trim((string) $user['email']);
+        if ($email === '') {
+            continue;
+        }
+
+        if (!adsClaimUserAlert($pdo, $userId, 'weekly_summary', $weekKey)) {
+            continue;
+        }
+
+        try {
+            $statStmt = $pdo->prepare(
+                "SELECT a.id, a.name, a.status,
+                        COALESCE(SUM(s.impressions), 0) AS impressions,
+                        COALESCE(SUM(s.clicks), 0) AS clicks,
+                        COALESCE(SUM(s.spend_cents), 0) AS spend_cents
+                 FROM ads AS a
+                 LEFT JOIN ad_daily_stats AS s
+                        ON s.ad_id = a.id AND s.stat_date >= :start_date AND s.stat_date <= :end_date
+                 WHERE a.owner_user_id = :user_id
+                 GROUP BY a.id, a.name, a.status
+                 ORDER BY a.created_at DESC"
+            );
+            $statStmt->execute([
+                'start_date' => $startDate,
+                'end_date' => $endDate,
+                'user_id' => $userId,
+            ]);
+            $ads = $statStmt->fetchAll();
+        } catch (Throwable $e) {
+            adsReleaseUserAlert($pdo, $userId, 'weekly_summary', $weekKey);
+            error_log('Weekly summary stats failed: ' . $e->getMessage());
+            continue;
+        }
+
+        if (!$ads) {
+            adsReleaseUserAlert($pdo, $userId, 'weekly_summary', $weekKey);
+            continue;
+        }
+
+        $rowsHtml = '';
+        $totalImpressions = 0;
+        $totalClicks = 0;
+        $totalSpend = 0;
+        foreach ($ads as $ad) {
+            $imp = (int) $ad['impressions'];
+            $clk = (int) $ad['clicks'];
+            $spend = (int) $ad['spend_cents'];
+            $totalImpressions += $imp;
+            $totalClicks += $clk;
+            $totalSpend += $spend;
+            $rowsHtml .= '<tr>'
+                . '<td>' . h((string) $ad['name']) . '</td>'
+                . '<td>' . h((string) $ad['status']) . '</td>'
+                . '<td align="right">' . number_format($imp) . '</td>'
+                . '<td align="right">' . number_format($clk) . '</td>'
+                . '<td align="right">$' . h(dollarsFromCents($spend)) . '</td>'
+                . '</tr>';
+        }
+
+        $balance = walletBalanceCents($pdo, $userId);
+        $body = '<p><b>Hello ' . h((string) $user['display_name']) . '</b>,</p>'
+            . '<p>Here is your ad performance for ' . h($startDate) . ' to ' . h($endDate) . ':</p>'
+            . '<table cellpadding="6" cellspacing="0" border="1" style="border-collapse:collapse;font-size:13px;">'
+            . '<thead><tr><th align="left">Ad</th><th align="left">Status</th>'
+            . '<th align="right">Impressions</th><th align="right">Clicks</th><th align="right">Spend</th></tr></thead>'
+            . '<tbody>' . $rowsHtml . '</tbody></table>'
+            . '<p>Total impressions: ' . number_format($totalImpressions)
+            . '<br>Total clicks: ' . number_format($totalClicks)
+            . '<br>Total spend: $' . h(dollarsFromCents($totalSpend)) . '</p>'
+            . '<p>Wallet balance: $' . h(dollarsFromCents($balance)) . '</p>'
+            . '<p><a href="' . h(adsPublicUrl('top-up.php')) . '">Add funds</a>'
+            . ' · <a href="' . h(adsPublicUrl('dashboard.php')) . '">Open your dashboard</a></p>';
+
+        if (!adsSendAlertEmail($email, 'Your weekly ad performance summary', $body)) {
+            adsReleaseUserAlert($pdo, $userId, 'weekly_summary', $weekKey);
+        } else {
+            $sent++;
+        }
+    }
+
+    return $sent;
+}
+
+// ---------------------------------------------------------------------------
+// Automatic top-up
+// ---------------------------------------------------------------------------
+
+/**
+ * Mark an automatic reload as paid and credit the wallet once.
+ */
+function adsAutoReloadComplete(PDO $pdo, string $attemptKey, int $userId, int $amountCents, string $currency, string $paymentIntentId): bool
+{
+    $attemptKey = trim($attemptKey);
+    $paymentIntentId = trim($paymentIntentId);
+    if ($attemptKey === '' || $paymentIntentId === '' || $userId <= 0 || $amountCents <= 0) {
+        return false;
+    }
+    $currency = strtoupper(trim($currency));
+    if (strlen($currency) !== 3) {
+        $currency = ADS_CURRENCY;
+    }
+
+    try {
+        $pdo->beginTransaction();
+
+        $stmt = $pdo->prepare(
+            "SELECT id, status FROM auto_reload_log
+             WHERE attempt_key = :attempt_key AND user_id = :user_id
+             LIMIT 1 FOR UPDATE"
+        );
+        $stmt->execute(['attempt_key' => $attemptKey, 'user_id' => $userId]);
+        $log = $stmt->fetch();
+
+        if (!$log) {
+            $pdo->rollBack();
+            return false;
+        }
+
+        $upd = $pdo->prepare(
+            "UPDATE auto_reload_log
+             SET status = 'succeeded', payment_intent_id = :pi, error_message = ''
+             WHERE id = :id AND status <> 'succeeded'"
+        );
+        $upd->execute(['pi' => $paymentIntentId, 'id' => $log['id']]);
+
+        if ($upd->rowCount() === 1) {
+            $ledger = $pdo->prepare(
+                "INSERT IGNORE INTO wallet_transactions
+                    (user_id, amount_cents, currency, transaction_type,
+                     provider_reference, description)
+                 VALUES
+                    (:user_id, :amount_cents, :currency, 'top_up',
+                     :provider_reference, 'Automatic top-up')"
+            );
+            $ledger->execute([
+                'user_id' => $userId,
+                'amount_cents' => $amountCents,
+                'currency' => $currency,
+                'provider_reference' => $paymentIntentId,
+            ]);
+        }
+
+        $pdo->commit();
+        return true;
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        error_log('Auto-reload completion failed: ' . $e->getMessage());
+        return false;
+    }
+}
+
+/**
+ * Charge saved cards off-session when a wallet is at or below the low threshold.
+ */
+function adsProcessAutoReloads(PDO $pdo): int
+{
+    if (!stripeIsConfigured()) {
+        return 0;
+    }
+
+    $pricing = adsPricing($pdo);
+    $threshold = max(0, (int) ($pricing['wallet_low_alert_cents'] ?? 500));
+
+    try {
+        $stmt = $pdo->query(
+            "SELECT id, auto_reload_amount_cents, stripe_customer_id, stripe_payment_method_id
+             FROM users
+             WHERE status = 'active'
+               AND auto_reload_enabled = 1
+               AND auto_reload_amount_cents > 0
+               AND stripe_customer_id IS NOT NULL AND stripe_customer_id <> ''
+               AND stripe_payment_method_id IS NOT NULL AND stripe_payment_method_id <> ''"
+        );
+        $users = $stmt->fetchAll();
+    } catch (Throwable $e) {
+        error_log('Auto-reload scan failed: ' . $e->getMessage());
+        return 0;
+    }
+
+    if (!$users) {
+        return 0;
+    }
+
+    $charged = 0;
+
+    foreach ($users as $user) {
+        $userId = (int) $user['id'];
+        $amount = (int) $user['auto_reload_amount_cents'];
+        if (!in_array($amount, ADS_TOPUP_PRESETS_CENTS, true)) {
+            continue;
+        }
+        if (walletBalanceCents($pdo, $userId) > $threshold) {
+            continue;
+        }
+
+        try {
+            $recent = $pdo->prepare(
+                'SELECT id FROM auto_reload_log
+                 WHERE user_id = :user_id AND created_at > DATE_SUB(NOW(), INTERVAL 1 HOUR)
+                 LIMIT 1'
+            );
+            $recent->execute(['user_id' => $userId]);
+            if ($recent->fetchColumn()) {
+                continue;
+            }
+        } catch (Throwable $e) {
+            continue;
+        }
+
+        $attemptKey = 'ar_' . $userId . '_' . time() . '_' . bin2hex(random_bytes(8));
+
+        try {
+            $insert = $pdo->prepare(
+                "INSERT INTO auto_reload_log
+                    (user_id, attempt_key, amount_cents, currency, status, error_message)
+                 VALUES
+                    (:user_id, :attempt_key, :amount_cents, :currency, 'pending', '')"
+            );
+            $insert->execute([
+                'user_id' => $userId,
+                'attempt_key' => $attemptKey,
+                'amount_cents' => $amount,
+                'currency' => ADS_CURRENCY,
+            ]);
+        } catch (Throwable $e) {
+            error_log('Auto-reload log insert failed: ' . $e->getMessage());
+            continue;
+        }
+
+        try {
+            $pi = stripeRequest('POST', 'payment_intents', [
+                'amount' => (string) $amount,
+                'currency' => strtolower(ADS_CURRENCY),
+                'customer' => (string) $user['stripe_customer_id'],
+                'payment_method' => (string) $user['stripe_payment_method_id'],
+                'off_session' => 'true',
+                'confirm' => 'true',
+                'description' => 'Automatic wallet top-up',
+                'metadata[user_id]' => (string) $userId,
+                'metadata[auto_reload]' => '1',
+                'metadata[attempt_key]' => $attemptKey,
+            ], ['Idempotency-Key: ' . $attemptKey]);
+
+            $piId = (string) ($pi['id'] ?? '');
+            $piStatus = (string) ($pi['status'] ?? '');
+            $piCurrency = strtoupper((string) ($pi['currency'] ?? ADS_CURRENCY));
+
+            if ($piStatus === 'succeeded') {
+                if ($piId !== '' && adsAutoReloadComplete($pdo, $attemptKey, $userId, $amount, $piCurrency, $piId)) {
+                    $charged++;
+                } else {
+                    $upd = $pdo->prepare(
+                        "UPDATE auto_reload_log
+                         SET status = 'failed', payment_intent_id = :pi, error_message = :err
+                         WHERE attempt_key = :attempt_key AND status = 'pending'"
+                    );
+                    $upd->execute([
+                        'pi' => $piId,
+                        'err' => 'Could not record the wallet credit.',
+                        'attempt_key' => $attemptKey,
+                    ]);
+                }
+            } elseif ($piStatus === 'processing' || $piStatus === 'requires_capture') {
+                $upd = $pdo->prepare(
+                    "UPDATE auto_reload_log SET payment_intent_id = :pi
+                     WHERE attempt_key = :attempt_key AND status = 'pending'"
+                );
+                $upd->execute(['pi' => $piId, 'attempt_key' => $attemptKey]);
+            } elseif ($piStatus === 'requires_action') {
+                $upd = $pdo->prepare(
+                    "UPDATE auto_reload_log
+                     SET status = 'requires_action', payment_intent_id = :pi, error_message = :err
+                     WHERE attempt_key = :attempt_key AND status = 'pending'"
+                );
+                $upd->execute([
+                    'pi' => $piId,
+                    'err' => 'The card needs authentication.',
+                    'attempt_key' => $attemptKey,
+                ]);
+            } else {
+                $upd = $pdo->prepare(
+                    "UPDATE auto_reload_log
+                     SET status = 'failed', payment_intent_id = :pi, error_message = :err
+                     WHERE attempt_key = :attempt_key AND status = 'pending'"
+                );
+                $upd->execute([
+                    'pi' => $piId,
+                    'err' => mb_substr('Stripe status: ' . ($piStatus !== '' ? $piStatus : 'unknown'), 0, 255),
+                    'attempt_key' => $attemptKey,
+                ]);
+            }
+        } catch (Throwable $e) {
+            try {
+                $upd = $pdo->prepare(
+                    "UPDATE auto_reload_log
+                     SET status = 'failed', error_message = :err
+                     WHERE attempt_key = :attempt_key AND status = 'pending'"
+                );
+                $upd->execute([
+                    'err' => mb_substr($e->getMessage(), 0, 255),
+                    'attempt_key' => $attemptKey,
+                ]);
+            } catch (Throwable $ignore) {
+            }
+            error_log('Auto-reload failed for user ' . $userId . ': ' . $e->getMessage());
+        }
+    }
+
+    return $charged;
 }

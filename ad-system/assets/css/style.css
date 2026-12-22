@@ -391,7 +391,8 @@ article h2 {
     margin-top: 0;
 }
 
-article img {
+article img,
+article video {
     max-width: 300px;
     max-height: 180px;
     object-fit: contain;
@@ -425,8 +426,71 @@ article img {
     max-height: 220px;
 }
 
+video.ad-preview,
+video.ad-thumb {
+    object-fit: contain;
+    background: #000;
+}
+
 .thumb-cell {
     width: 140px;
+}
+
+/* Daily stats charts */
+.stat-chart-block {
+    margin: 0.75rem 0 1.25rem;
+}
+
+.stat-chart-block h3 {
+    font-size: 0.95rem;
+    margin: 0 0 0.35rem;
+}
+
+.stat-chart-scroll {
+    overflow-x: auto;
+}
+
+.stat-chart {
+    display: flex;
+    align-items: stretch;
+    gap: 4px;
+    min-width: 460px;
+    height: 150px;
+    padding-top: 6px;
+    border-bottom: 1px solid #bbb;
+}
+
+.stat-chart-col {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 26px;
+    height: 100%;
+    padding-bottom: 1.15rem;
+    display: flex;
+    align-items: flex-end;
+}
+
+.stat-chart-bar {
+    width: 100%;
+    max-width: 28px;
+    margin: 0 auto;
+    background: #8B0000;
+    border-radius: 2px 2px 0 0;
+}
+
+.stat-chart-col:hover .stat-chart-bar {
+    background: #a80000;
+}
+
+.stat-chart-label {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    text-align: center;
+    font-size: 0.65rem;
+    color: #555;
+    white-space: nowrap;
 }
 
 /* Responsive adjustments */

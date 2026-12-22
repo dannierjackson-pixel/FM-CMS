@@ -23,10 +23,25 @@ define('DB_CHARSET', 'utf8mb4');
 // ---------------------------------------------------------------------------
 
 /** Zones that can be targeted when creating and serving ads. */
-define('ADS_ZONES', ['main', 'mobile', 'articles', 'sidebar']);
+define('ADS_ZONES', ['main', 'mobile', 'articles', 'sidebar', 'video']);
 
-/** Maximum upload size in bytes (2 MB). */
+/** Maximum image upload size in bytes (2 MB). */
 define('ADS_MAX_UPLOAD_BYTES', 2 * 1024 * 1024);
+
+/** Maximum video upload size in bytes (25 MB). */
+define('ADS_MAX_VIDEO_UPLOAD_BYTES', 25 * 1024 * 1024);
+
+/** Maximum video length in seconds. */
+define('ADS_MAX_VIDEO_DURATION', 60);
+
+/** One click per visitor and ad in this window (24 hours). */
+define('ADS_CLICK_DEDUPE_SECONDS', 86400);
+
+/** Allowed video MIME types => file extension. */
+define('ADS_ALLOWED_VIDEO_TYPES', [
+    'video/mp4'  => 'mp4',
+    'video/webm' => 'webm',
+]);
 
 /** Allowed image MIME types => file extension. */
 define('ADS_ALLOWED_IMAGE_TYPES', [
@@ -69,3 +84,16 @@ define('ADS_TOPUP_PRESETS_CENTS', [1000, 2500, 5000, 10000]);
 define('STRIPE_SECRET_KEY', getenv('FM_ADS_STRIPE_SECRET') ?: '');
 define('STRIPE_PUBLISHABLE_KEY', getenv('FM_ADS_STRIPE_PUBLISHABLE') ?: '');
 define('STRIPE_WEBHOOK_SECRET', getenv('FM_ADS_STRIPE_WEBHOOK_SECRET') ?: '');
+
+/**
+ * From address for ad alert emails (low budget, paused, weekly summary).
+ * Leave blank to use no-reply@<site host> from ADS_SITE_ORIGIN.
+ */
+define('ADS_MAIL_FROM', getenv('FM_ADS_MAIL_FROM') ?: '');
+
+/**
+ * Optional key for running cron.php from a browser:
+ *   /ad-system/cron.php?key=YOUR_KEY
+ * Command-line runs need no key. Leave blank to block browser runs.
+ */
+define('ADS_CRON_KEY', getenv('FM_ADS_CRON_KEY') ?: '');

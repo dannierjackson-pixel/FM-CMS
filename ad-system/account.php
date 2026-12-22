@@ -16,7 +16,9 @@ $userId = (int) $user['id'];
 
 $stmt = $pdo->prepare(
     'SELECT id, display_name, email, role, status, website_url,
-            registration_ip, created_at
+            registration_ip, created_at, auto_reload_enabled, auto_reload_amount_cents,
+            stripe_customer_id, stripe_payment_method_id,
+            stripe_payment_method_brand, stripe_payment_method_last4
      FROM users
      WHERE id = :id
      LIMIT 1'
@@ -31,6 +33,7 @@ if (!$account) {
 
 $profileError  = '';
 $passwordError = '';
+$autoReloadError = '';
 $notice        = '';
 
 $displayName = (string) $account['display_name'];
@@ -42,8 +45,81 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!verifyCsrfToken($_POST['csrf'] ?? null)) {
         if ($form === 'password') {
             $passwordError = 'Please reload the page and try again.';
+        } elseif (in_array($form, ['auto_reload_save', 'auto_reload_setup'], true)) {
+            $autoReloadError = 'Please reload the page and try again.';
         } else {
             $profileError = 'Please reload the page and try again.';
+        }
+    } elseif ($form === 'auto_reload_save') {
+        $amount = filter_input(INPUT_POST, 'amount_cents', FILTER_VALIDATE_INT);
+        $enabled = !empty($_POST['auto_reload_enabled']) ? 1 : 0;
+
+        if (!$amount || !in_array($amount, ADS_TOPUP_PRESETS_CENTS, true)) {
+            $autoReloadError = 'Choose a valid automatic top-up amount.';
+        } elseif ($enabled && trim((string) ($account['stripe_payment_method_id'] ?? '')) === '') {
+            $autoReloadError = 'Save a card before you turn on automatic top-up.';
+        } else {
+            $update = $pdo->prepare(
+                'UPDATE users
+                 SET auto_reload_enabled = :enabled, auto_reload_amount_cents = :amount
+                 WHERE id = :id'
+            );
+            $update->execute([
+                'enabled' => $enabled,
+                'amount' => (int) $amount,
+                'id' => $userId,
+            ]);
+            $account['auto_reload_enabled'] = $enabled;
+            $account['auto_reload_amount_cents'] = (int) $amount;
+            $notice = 'Automatic top-up settings saved.';
+        }
+    } elseif ($form === 'auto_reload_setup') {
+        $amount = filter_input(INPUT_POST, 'amount_cents', FILTER_VALIDATE_INT);
+
+        if (!stripeIsConfigured()) {
+            $autoReloadError = 'Online payments are not configured yet. Contact the site owner.';
+        } elseif (!$amount || !in_array($amount, ADS_TOPUP_PRESETS_CENTS, true)) {
+            $autoReloadError = 'Choose a valid automatic top-up amount.';
+        } else {
+            try {
+                $customerId = trim((string) ($account['stripe_customer_id'] ?? ''));
+                if ($customerId === '') {
+                    $customer = stripeRequest('POST', 'customers', [
+                        'email' => (string) $account['email'],
+                        'name' => (string) $account['display_name'],
+                        'metadata[user_id]' => (string) $userId,
+                    ]);
+                    $customerId = (string) ($customer['id'] ?? '');
+                    if ($customerId === '') {
+                        throw new RuntimeException('Stripe did not return a customer.');
+                    }
+                    $update = $pdo->prepare(
+                        'UPDATE users SET stripe_customer_id = :customer WHERE id = :id'
+                    );
+                    $update->execute(['customer' => $customerId, 'id' => $userId]);
+                    $account['stripe_customer_id'] = $customerId;
+                }
+
+                $session = stripeRequest('POST', 'checkout/sessions', [
+                    'mode' => 'setup',
+                    'customer' => $customerId,
+                    'payment_method_types[0]' => 'card',
+                    'success_url' => adsPublicUrl('account.php?auto_reload=setup'),
+                    'cancel_url' => adsPublicUrl('account.php?auto_reload=canceled'),
+                    'metadata[user_id]' => (string) $userId,
+                    'metadata[auto_reload_amount_cents]' => (string) $amount,
+                ]);
+                $setupUrl = (string) ($session['url'] ?? '');
+                if ($setupUrl === '') {
+                    throw new RuntimeException('Stripe did not return a card setup page.');
+                }
+
+                header('Location: ' . $setupUrl, true, 303);
+                exit;
+            } catch (Throwable $e) {
+                error_log('Automatic top-up card setup failed: ' . $e->getMessage());
+                $autoReloadError = 'Could not start card setup. Please try again later.';
+            }
         }
     } elseif ($form === 'profile') {
         $displayName = trim((string) ($_POST['display_name'] ?? ''));
@@ -125,6 +201,21 @@ $isActive     = $account['status'] === 'active';
 $website      = (string) ($account['website_url'] ?? '');
 $signupIp     = (string) ($account['registration_ip'] ?? '');
 
+$pricing           = adsPricing($pdo);
+$lowWalletCents    = max(0, (int) ($pricing['wallet_low_alert_cents'] ?? 500));
+$autoReloadEnabled = !empty($account['auto_reload_enabled']);
+$autoReloadAmount  = (int) ($account['auto_reload_amount_cents'] ?? 0);
+$savedCardBrand    = trim((string) ($account['stripe_payment_method_brand'] ?? ''));
+$savedCardLast4    = trim((string) ($account['stripe_payment_method_last4'] ?? ''));
+$hasSavedCard      = trim((string) ($account['stripe_payment_method_id'] ?? '')) !== '';
+$stripeConfigured  = stripeIsConfigured();
+$autoReloadDefault = in_array($autoReloadAmount, ADS_TOPUP_PRESETS_CENTS, true) ? $autoReloadAmount : 2500;
+
+if (($_GET['auto_reload'] ?? '') === 'canceled' && $autoReloadError === '') {
+    $autoReloadError = 'Card setup was canceled. No card was saved.';
+} elseif (($_GET['auto_reload'] ?? '') === 'setup' && $notice === '') {
+    $notice = 'Card saved. Your automatic top-up setting will be updated when Stripe confirms the card.';
+}
 
 $pageTitle  = 'My account';
 $activePage = 'account.php';
@@ -188,6 +279,89 @@ require __DIR__ . '/header.php';
                 <?= $lastTopupAt !== '' ? h($lastTopupAt) : '<span class="note">No top-ups yet</span>' ?>
             </dd>
         </dl>
+    </div>
+
+    <h2>Automatic top-up</h2>
+
+    <?php if ($autoReloadError !== ''): ?>
+        <p class="err"><?= h($autoReloadError) ?></p>
+    <?php endif; ?>
+
+    <div class="card">
+        <p>
+            Status:
+            <?php if ($autoReloadEnabled): ?>
+                <span class="badge badge-active">On</span>
+                $<?= h(dollarsFromCents($autoReloadAmount)) ?> when the balance is at or below
+                $<?= h(dollarsFromCents($lowWalletCents)) ?>.
+            <?php else: ?>
+                <span class="badge">Off</span>
+            <?php endif; ?>
+        </p>
+        <p>
+            Saved card:
+            <?php if ($hasSavedCard): ?>
+                <strong><?= h($savedCardBrand !== '' ? ucfirst($savedCardBrand) : 'Card') ?>
+                <?= $savedCardLast4 !== '' ? ' ending in ' . h($savedCardLast4) : '' ?></strong>
+            <?php else: ?>
+                <span class="note">No saved card</span>
+            <?php endif; ?>
+        </p>
+
+        <?php if (!$stripeConfigured && !$hasSavedCard): ?>
+            <p class="note">Online payments are not enabled yet. The site owner needs to add
+                Stripe keys in <code>ads-config.php</code>.</p>
+        <?php elseif ($hasSavedCard): ?>
+            <form method="post">
+                <input type="hidden" name="form" value="auto_reload_save">
+                <input type="hidden" name="csrf" value="<?= h(csrfToken()) ?>">
+
+                <label>
+                    <input type="checkbox" name="auto_reload_enabled" value="1"
+                        <?= $autoReloadEnabled ? 'checked' : '' ?>>
+                    Turn on automatic top-up
+                </label>
+
+                <label for="auto_reload_amount_save">Top-up amount</label>
+                <select id="auto_reload_amount_save" name="amount_cents" required>
+                    <?php foreach (ADS_TOPUP_PRESETS_CENTS as $cents): ?>
+                        <option value="<?= (int) $cents ?>" <?= (int) $cents === $autoReloadDefault ? 'selected' : '' ?>>
+                            $<?= h(dollarsFromCents($cents)) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+
+                <button type="submit">Save automatic top-up</button>
+            </form>
+
+            <?php if ($stripeConfigured): ?>
+                <form method="post" style="margin-top:0.75rem;">
+                    <input type="hidden" name="form" value="auto_reload_setup">
+                    <input type="hidden" name="csrf" value="<?= h(csrfToken()) ?>">
+                    <input type="hidden" name="amount_cents" value="<?= (int) $autoReloadDefault ?>">
+                    <button type="submit">Replace saved card</button>
+                    <span class="note">Uses the same top-up amount.</span>
+                </form>
+            <?php endif; ?>
+        <?php else: ?>
+            <p class="note">Save a card in Stripe to turn on automatic top-up. The card is
+                charged only when the wallet balance is low.</p>
+            <form method="post">
+                <input type="hidden" name="form" value="auto_reload_setup">
+                <input type="hidden" name="csrf" value="<?= h(csrfToken()) ?>">
+
+                <label for="auto_reload_amount_setup">Top-up amount</label>
+                <select id="auto_reload_amount_setup" name="amount_cents" required>
+                    <?php foreach (ADS_TOPUP_PRESETS_CENTS as $cents): ?>
+                        <option value="<?= (int) $cents ?>" <?= (int) $cents === 2500 ? 'selected' : '' ?>>
+                            $<?= h(dollarsFromCents($cents)) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+
+                <button type="submit">Save card and turn on automatic top-up</button>
+            </form>
+        <?php endif; ?>
     </div>
 
     <h2>Update details</h2>

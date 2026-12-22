@@ -71,7 +71,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $userStmt = $pdo->prepare(
     'SELECT id, display_name, email, role, status, website_url,
-            registration_ip, created_at
+            registration_ip, created_at, auto_reload_enabled, auto_reload_amount_cents,
+            stripe_payment_method_brand, stripe_payment_method_last4
      FROM users
      WHERE id = :id
      LIMIT 1'
@@ -132,6 +133,11 @@ $balanceCents = (int) ($wallet['balance_cents'] ?? 0);
 $topupCents   = (int) ($wallet['topup_cents'] ?? 0);
 $lastTopupAt  = (string) ($wallet['last_topup_at'] ?? '');
 $isAdvertiser = $account['role'] === 'advertiser';
+$autoReloadEnabled = !empty($account['auto_reload_enabled']);
+$autoReloadAmount = (int) ($account['auto_reload_amount_cents'] ?? 0);
+$savedCardBrand = trim((string) ($account['stripe_payment_method_brand'] ?? ''));
+$savedCardLast4 = trim((string) ($account['stripe_payment_method_last4'] ?? ''));
+$hasSavedCard = $savedCardBrand !== '' || $savedCardLast4 !== '';
 $pageTitle  = 'Advertiser: ' . (string) $account['display_name'];
 $activePage = 'admin-user.php';
 $pageUser   = $admin;
@@ -183,6 +189,23 @@ require __DIR__ . '/header.php';
                 <span class="badge <?= $isActive ? 'badge-active' : 'badge-suspended' ?>">
                     <?= $isActive ? 'Active' : 'Suspended' ?>
                 </span>
+            </dd>
+
+            <dt>Automatic top-up</dt>
+            <dd>
+                <?php if ($autoReloadEnabled): ?>
+                    <span class="badge badge-active">On</span>
+                    $<?= h(dollarsFromCents($autoReloadAmount)) ?>
+                <?php else: ?>
+                    <span class="badge">Off</span>
+                <?php endif; ?>
+                <?php if ($hasSavedCard): ?>
+                    <div class="note">Saved card:
+                        <?= h($savedCardBrand !== '' ? ucfirst($savedCardBrand) : 'Card') ?>
+                        <?= $savedCardLast4 !== '' ? ' ending in ' . h($savedCardLast4) : '' ?></div>
+                <?php else: ?>
+                    <div class="note">No saved card</div>
+                <?php endif; ?>
             </dd>
         </dl>
 

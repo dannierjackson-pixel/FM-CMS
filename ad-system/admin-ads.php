@@ -32,19 +32,63 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $stmt = $pdo->prepare(
         "UPDATE ads
-         SET status = :status
+         SET status = :status, pause_reason = ''
          WHERE id = :id AND status = 'pending'"
     );
     $stmt->execute(['status' => $newStatus, 'id' => $adId]);
 
-    $message = $stmt->rowCount() === 1
-        ? 'Ad updated.'
-        : 'That ad was not pending or could not be found.';
+    if ($stmt->rowCount() === 1) {
+        $message = 'Ad updated.';
+
+        try {
+            $ownerStmt = $pdo->prepare(
+                "SELECT a.name, u.email, u.display_name, u.status AS owner_status
+                 FROM ads AS a
+                 JOIN users AS u ON u.id = a.owner_user_id
+                 WHERE a.id = :id
+                 LIMIT 1"
+            );
+            $ownerStmt->execute(['id' => $adId]);
+            $ownerRow = $ownerStmt->fetch();
+
+            if ($ownerRow
+                && (string) $ownerRow['owner_status'] === 'active'
+                && trim((string) $ownerRow['email']) !== ''
+            ) {
+                $name = h((string) $ownerRow['display_name']);
+                $adName = h((string) $ownerRow['name']);
+                $adLink = h(adsPublicUrl('ad.php?id=' . $adId));
+                $editLink = h(adsPublicUrl('edit-ad.php?id=' . $adId));
+                $dashLink = h(adsPublicUrl('dashboard.php'));
+
+                if ($action === 'approve') {
+                    $subject = 'Your ad is approved';
+                    $body = '<p><b>Hello ' . $name . '</b>,</p>'
+                        . '<p>Your ad <b>' . $adName . '</b> was approved and is active.</p>'
+                        . '<p><a href="' . $adLink . '">Open your ad</a></p>'
+                        . '<p><a href="' . $dashLink . '">Open your dashboard</a></p>';
+                } else {
+                    $subject = 'Your ad was not approved';
+                    $body = '<p><b>Hello ' . $name . '</b>,</p>'
+                        . '<p>Your ad <b>' . $adName . '</b> was not approved. Change the ad or the media and send it for review again.</p>'
+                        . '<p><a href="' . $editLink . '">Edit your ad</a></p>'
+                        . '<p><a href="' . $dashLink . '">Open your dashboard</a></p>';
+                }
+
+                adsSendAlertEmail(trim((string) $ownerRow['email']), $subject, $body);
+            }
+        } catch (Throwable $e) {
+            error_log('Ad review email failed: ' . $e->getMessage());
+        }
+    } else {
+        $message = 'That ad was not pending or could not be found.';
+    }
 }
 
 $stmt = $pdo->query(
-    "SELECT a.id, a.name, a.zone, a.destination_url, a.image_path,
-            a.alt_text, a.created_at, u.email, u.display_name
+    "SELECT a.id, a.name, a.zone, a.ad_type, a.destination_url, a.image_path,
+            a.video_path, a.duration_seconds, a.alt_text, a.created_at, a.expires_at,
+            u.email, u.display_name
      FROM ads AS a
      JOIN users AS u ON u.id = a.owner_user_id
      WHERE a.status = 'pending'
@@ -52,15 +96,12 @@ $stmt = $pdo->query(
 );
 $ads = $stmt->fetchAll();
 
-
 $pageTitle  = 'Pending ads';
 $activePage = 'admin-ads.php';
 $pageUser   = $admin;
 require __DIR__ . '/header.php';
 ?>
     <h1>Pending ads</h1>
-
-    
 
     <?php if ($message !== ''): ?>
         <p class="ok"><?= h($message) ?></p>
@@ -77,12 +118,23 @@ require __DIR__ . '/header.php';
                     <?= h((string) ($ad['display_name'] ?: $ad['email'])) ?>
                     (<?= h((string) $ad['email']) ?>)
                 </p>
+                <p>Type: <?= ($ad['ad_type'] ?? 'image') === 'video'
+                    ? 'Video, ' . (int) $ad['duration_seconds'] . ' seconds'
+                    : 'Image' ?></p>
                 <p>Zone: <?= h((string) $ad['zone']) ?></p>
                 <p>Submitted: <?= h((string) $ad['created_at']) ?></p>
+                <?php if (!empty($ad['expires_at'])): ?>
+                    <p>End date: <?= h((string) $ad['expires_at']) ?></p>
+                <?php endif; ?>
                 <p>
                     <a href="ad.php?id=<?= (int) $ad['id'] ?>">
-                        <img src="<?= h(adImageUrl((string) $ad['image_path'])) ?>"
-                             alt="<?= h((string) $ad['alt_text']) ?>">
+                        <?php if (($ad['ad_type'] ?? 'image') === 'video'): ?>
+                            <video controls muted playsinline preload="metadata"
+                                   src="<?= h(adImageUrl((string) $ad['video_path'])) ?>"></video>
+                        <?php else: ?>
+                            <img src="<?= h(adImageUrl((string) $ad['image_path'])) ?>"
+                                 alt="<?= h((string) $ad['alt_text']) ?>">
+                        <?php endif; ?>
                     </a>
                 </p>
                 <p><a href="ad.php?id=<?= (int) $ad['id'] ?>">See this ad full size</a></p>
