@@ -34,6 +34,35 @@ function set_setting(string $key, $value): void {
 }
 
 /**
+ * True when the site runs behind Cloudflare.
+ * Uses the CMS_BEHIND_CLOUDFLARE constant, the FM_ADS_BEHIND_CLOUDFLARE
+ * environment variable, or the "Site runs behind Cloudflare" admin setting.
+ */
+function cms_behind_cloudflare(): bool {
+    if (defined('CMS_BEHIND_CLOUDFLARE')) {
+        return (bool) CMS_BEHIND_CLOUDFLARE;
+    }
+    $env = getenv('FM_ADS_BEHIND_CLOUDFLARE');
+    if ($env !== false && trim((string) $env) !== '') {
+        return filter_var($env, FILTER_VALIDATE_BOOLEAN);
+    }
+    return get_setting('behind_cloudflare', '0') === '1';
+}
+
+/**
+ * Visitor IP address. Uses Cloudflare's CF-Connecting-IP header only when the
+ * site runs behind Cloudflare; otherwise uses REMOTE_ADDR.
+ */
+function cms_client_ip(): string {
+    if (cms_behind_cloudflare()) {
+        $cf = trim((string) ($_SERVER['HTTP_CF_CONNECTING_IP'] ?? ''));
+        if ($cf !== '' && filter_var($cf, FILTER_VALIDATE_IP) !== false) {
+            return $cf;
+        }
+    }
+    return trim((string) ($_SERVER['REMOTE_ADDR'] ?? ''));
+}
+/**
  * Escape for HTML output
  */
 function e(?string $str): string {

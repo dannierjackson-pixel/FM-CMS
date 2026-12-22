@@ -242,6 +242,29 @@ Set `ADS_MAIL_FROM` or `FM_ADS_MAIL_FROM` to choose the From address.
   `ADS_BEHIND_CLOUDFLARE` is true. It is false by default, so the headers are
   ignored and cannot be faked by visitors. Set it in `ads-config.local.php`
   with `putenv('FM_ADS_BEHIND_CLOUDFLARE=1');` or in the environment.
+- When `ADS_BEHIND_CLOUDFLARE` is true, the ad server also uses Cloudflare's
+  `CF-Connecting-IP` header instead of `REMOTE_ADDR` for the ipwho.is geo
+  lookup and the saved ad registration IP. Otherwise every visitor has the
+  Cloudflare proxy IP.
+- CMS side: turn on **Site runs behind Cloudflare** in Admin > Settings
+  (setting key `behind_cloudflare`) or set `FM_ADS_BEHIND_CLOUDFLARE=1` in
+  the environment. Then the contact form IP and the admin login rate limit
+  use `CF-Connecting-IP` instead of the proxy IP. Only turn this on when all
+  traffic goes through Cloudflare.
+- Cloudflare setup (free account needed):
+  1. Create a free account at cloudflare.com and add your domain.
+  2. Change the domain's name servers to the two Cloudflare gives you.
+  3. Wait until Cloudflare is active. On the free plan, Cloudflare adds the
+     `CF-Connecting-IP`, `CF-IPCountry`, and `CF-Region-Code` headers by
+     itself. No extra sign-up is needed for these headers.
+  4. Turn on **Site runs behind Cloudflare** in Admin > Settings, or set
+     `FM_ADS_BEHIND_CLOUDFLARE=1`. For the ad server, also set
+     `ADS_BEHIND_CLOUDFLARE` (`FM_ADS_BEHIND_CLOUDFLARE=1`).
+- If the site is not behind Cloudflare, leave these settings off. The CMS
+  then uses `REMOTE_ADDR`, and the ad server can use ipwho.is (no account or
+  key). Keep them off on local XAMPP (localhost) or when visitors can reach
+  the server without Cloudflare.
 - Database update: run `update-adserver.sql` once to add the `target_states`
   column to `ads`, or run:
   `ALTER TABLE ads ADD COLUMN target_states VARCHAR(255) NOT NULL DEFAULT '' AFTER expires_at;`
+  Admin pages show a database check error until the column is added.

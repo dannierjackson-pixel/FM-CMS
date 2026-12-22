@@ -80,3 +80,8 @@ if ($layoutUser !== null) {
 
     <div class="content-layout">
         <main>
+            <?php if ($layoutIsAdmin && isset($pdo) && $pdo instanceof PDO): ?>
+                <?php foreach (adsPreflightIssues($pdo) as $issue): ?>
+                    <p class="err" role="alert"><strong>Ad server database check:</strong> <?= h($issue) ?></p>
+                <?php endforeach; ?>
+            <?php endif; ?>

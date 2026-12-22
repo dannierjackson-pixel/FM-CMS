@@ -12,6 +12,8 @@ require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/lib.php';
 
 $user = requireLogin($pdo);
+$hasTargetStates = adsColumnExists($pdo, 'ads', 'target_states');
+$targetStatesSelect = $hasTargetStates ? 'target_states' : "'' AS target_states";
 $adId = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
 
 if (!$adId || $adId < 1) {
@@ -20,12 +22,12 @@ if (!$adId || $adId < 1) {
 }
 
 $stmt = $pdo->prepare(
-    'SELECT id, owner_user_id, zone, name, ad_type, destination_url,
+    "SELECT id, owner_user_id, zone, name, ad_type, destination_url,
             image_path, video_path, duration_seconds, alt_text, status,
-            daily_budget_cents, total_budget_cents, expires_at, target_states, pause_reason
+            daily_budget_cents, total_budget_cents, expires_at, " . $targetStatesSelect . ", pause_reason
      FROM ads
      WHERE id = :id
-     LIMIT 1'
+     LIMIT 1"
 );
 $stmt->execute(['id' => $adId]);
 $ad = $stmt->fetch();
@@ -102,6 +104,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (!verifyCsrfToken($_POST['csrf'] ?? null)) {
         $error = 'Please reload the page and try again.';
+    } elseif (!adsColumnExists($pdo, 'ads', 'target_states')) {
+        $error = adsPreflightMissingTargetStatesMessage();
     } elseif (!in_array($adType, ['image', 'video'], true)) {
         $error = 'Choose an ad type.';
     } elseif ($name === '' || strlen($name) > 160) {

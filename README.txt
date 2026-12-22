@@ -157,6 +157,25 @@ off by default). Otherwise a visitor could fake the CF-IPCountry or
 CF-Region-Code header and see ads for another state.
 
 Run ad-system/update-adserver.sql once to add the target_states column.
+
+CLOUDFLARE PROXY AND VISITOR IP
+-------------------------------
+Cloudflare needs a free account. To put the site behind Cloudflare:
+1. Create a free account at cloudflare.com and add your domain.
+2. Change your domain's name servers to the two Cloudflare gives you.
+3. Wait until Cloudflare is active. On the free plan, Cloudflare adds the
+   CF-Connecting-IP, CF-IPCountry, and CF-Region-Code headers by itself.
+   No extra sign-up is needed for these headers.
+4. Turn on "Site runs behind Cloudflare" in Admin > Settings (setting key
+   behind_cloudflare). For the ad server, set ADS_BEHIND_CLOUDFLARE true
+   in ads-config.local.php or set FM_ADS_BEHIND_CLOUDFLARE=1.
+
+Then the CMS and ad server use Cloudflare's CF-Connecting-IP header instead
+of the proxy IP for the contact form IP, the admin login rate limit, ad
+registration IP, and ad geo lookup. If the site does not use Cloudflare,
+keep these settings off. The site then uses REMOTE_ADDR, and the ad server
+can use ipwho.is (no account or key). Keep these settings off on local
+XAMPP (localhost) or when visitors can reach the server without Cloudflare.
 CREDITS
 -------
 Created for Family Market by Dannie Jackson (Kentucky).

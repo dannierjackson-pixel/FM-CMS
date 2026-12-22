@@ -83,7 +83,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if (!$errors) {
             $safe = static fn(string $v): string => htmlspecialchars($v, ENT_QUOTES, 'UTF-8');
-            $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
+            $ip = cms_client_ip();
             $ownerTo = trim((string) get_setting('contact_email', ''));
 
             // Save the message first, so the owner can read it even if email fails.

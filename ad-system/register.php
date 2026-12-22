@@ -38,7 +38,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($password !== $confirm) {
         $error = 'The passwords do not match.';
     } else {
-        $registrationIp = $_SERVER['REMOTE_ADDR'] ?? null;
+        $registrationIp = adsClientIp() !== '' ? adsClientIp() : null;
 
         try {
             $stmt = $pdo->prepare(

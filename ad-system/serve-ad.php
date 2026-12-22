@@ -31,10 +31,12 @@ $pricing   = adsPricing($pdo);
 $freeLimit = max(0, (int) $pricing['free_impressions']);
 $today     = date('Y-m-d');
 
+$targetStatesSelect = adsColumnExists($pdo, 'ads', 'target_states') ? 'a.target_states' : "'' AS target_states";
+
 $stmt = $pdo->prepare(
     "SELECT a.id, a.owner_user_id, a.ad_type, a.image_path, a.video_path,
             a.duration_seconds, a.alt_text,
-            a.daily_budget_cents, a.total_budget_cents, a.target_states,
+            a.daily_budget_cents, a.total_budget_cents, " . $targetStatesSelect . ",
             (SELECT COUNT(*) FROM ad_events AS e
               WHERE e.ad_id = a.id AND e.event_type = 'impression') AS impression_count,
             COALESCE((SELECT SUM(w.amount_cents) FROM wallet_transactions AS w

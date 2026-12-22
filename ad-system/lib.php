@@ -952,6 +952,73 @@ function adsAdMatchesRegion(string $targetStates, ?string $region): bool
 }
 
 /**
+ * True when the database table has the named column.
+ * Uses SHOW COLUMNS so it works on MySQL and MariaDB.
+ */
+function adsColumnExists(PDO $pdo, string $table, string $column): bool
+{
+    static $cache = [];
+    $key = spl_object_id($pdo) . ':' . $table . '.' . $column;
+    if (array_key_exists($key, $cache)) {
+        return $cache[$key];
+    }
+
+    try {
+        $safeTable = str_replace('`', '', $table);
+        $stmt = $pdo->query('SHOW COLUMNS FROM `' . $safeTable . '`');
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            if ((string) ($row['Field'] ?? '') === $column) {
+                return $cache[$key] = true;
+            }
+        }
+        return $cache[$key] = false;
+    } catch (Throwable $e) {
+        error_log('Ad server preflight check failed for ' . $table . '.' . $column . ': ' . $e->getMessage());
+        return $cache[$key] = false;
+    }
+}
+
+/**
+ * Clear message shown to admins (and on create/edit) when the target_states
+ * column is missing from the ads table.
+ */
+function adsPreflightMissingTargetStatesMessage(): string
+{
+    return <<<'MSG'
+Database update needed: the ads table is missing the target_states column. Run ad-system/update-adserver.sql on the ad database, or run: ALTER TABLE ads ADD COLUMN target_states VARCHAR(255) NOT NULL DEFAULT '' AFTER expires_at; Then reload this page.
+MSG;
+}
+
+/**
+ * Run ad-server preflight checks. Returns a list of problems for the admin.
+ */
+function adsPreflightIssues(PDO $pdo): array
+{
+    $issues = [];
+    if (!adsColumnExists($pdo, 'ads', 'target_states')) {
+        $issues[] = adsPreflightMissingTargetStatesMessage();
+    }
+    return $issues;
+}
+
+/**
+ * Visitor IP address. Uses CF-Connecting-IP when the site runs behind
+ * Cloudflare (ADS_BEHIND_CLOUDFLARE) and the header holds a valid IP.
+ * Otherwise uses REMOTE_ADDR.
+ */
+function adsClientIp(): string
+{
+    $behindCloudflare = defined('ADS_BEHIND_CLOUDFLARE') && ADS_BEHIND_CLOUDFLARE;
+    if ($behindCloudflare) {
+        $cf = trim((string) ($_SERVER['HTTP_CF_CONNECTING_IP'] ?? ''));
+        if ($cf !== '' && filter_var($cf, FILTER_VALIDATE_IP) !== false) {
+            return $cf;
+        }
+    }
+    return trim((string) ($_SERVER['REMOTE_ADDR'] ?? ''));
+}
+
+/**
  * Find the visitor's US state, Canadian province, or country code (US/CA).
  * Uses Cloudflare headers when present, then the free ipwho.is lookup with
  * a one-day cache per IP. Returns null for local IPs, other countries, or
@@ -996,7 +1063,7 @@ function adsVisitorRegion(): ?string
         return null;
     }
 
-    $ip = trim((string) ($_SERVER['REMOTE_ADDR'] ?? ''));
+    $ip = adsClientIp();
     if ($ip === '' || filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
         return null;
     }

@@ -82,7 +82,8 @@ function login_throttle_file(): string {
 }
 
 function login_throttle_key(): string {
-    return (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown');
+    $ip = cms_client_ip();
+    return $ip !== '' ? $ip : 'unknown';
 }
 
 function login_throttle_data(): array {

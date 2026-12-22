@@ -42,6 +42,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (!verifyCsrfToken($_POST['csrf'] ?? null)) {
         $error = 'Please reload the page and try again.';
+    } elseif (!adsColumnExists($pdo, 'ads', 'target_states')) {
+        $error = adsPreflightMissingTargetStatesMessage();
     } elseif (!in_array($adType, ['image', 'video'], true)) {
         $error = 'Choose an ad type.';
     } elseif ($name === '' || strlen($name) > 160) {

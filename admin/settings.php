@@ -36,6 +36,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     set_setting('ad_top_enabled', isset($_POST['ad_top_enabled']) ? '1' : '0');
     set_setting('ad_sidebar_enabled', isset($_POST['ad_sidebar_enabled']) ? '1' : '0');
     set_setting('auto_add_pages', isset($_POST['auto_add_pages']) ? '1' : '0');
+    set_setting('behind_cloudflare', isset($_POST['behind_cloudflare']) ? '1' : '0');
 
     // Logo upload
     if (!empty($_FILES['logo']['name']) && $_FILES['logo']['error'] === UPLOAD_ERR_OK) {
@@ -93,6 +94,14 @@ require __DIR__ . '/admin-header.php';
             <input type="checkbox" name="auto_add_pages" value="1" <?= get_setting('auto_add_pages') === '1' ? 'checked' : '' ?>>
             Automatically add new pages to the header menu
         </label>
+
+        <hr style="margin:20px 0; border:none; border-top:1px solid #eee;">
+
+        <label>
+            <input type="checkbox" name="behind_cloudflare" value="1" <?= get_setting('behind_cloudflare') === '1' ? 'checked' : '' ?>>
+            Site runs behind Cloudflare
+        </label>
+        <p class="help">Keep this off unless all traffic goes through Cloudflare. When on, the site uses Cloudflare's CF-Connecting-IP header instead of the proxy IP for the contact form IP, the admin login rate limit, ad registration IP, and ad geo lookup. Never turn this on if visitors can reach the server without Cloudflare.</p>
     </div>
 
     <div class="card">
