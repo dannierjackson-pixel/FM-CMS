@@ -122,11 +122,29 @@ Run `ad-system/update-adserver.sql` once in phpMyAdmin (database `fmcms_ads`).
 
 ### Cron job
 
-Run `ad-system/cron.php` every 5 minutes. On Windows use Task Scheduler with
-`C:\xampp\php\php.exe C:\xampp\htdocs\FM-CMS\ad-system\cron.php`.
-From a browser, set `ADS_CRON_KEY` in `ads-config.php` or the
-`FM_ADS_CRON_KEY` environment variable, then open
-`/FM-CMS/ad-system/cron.php?key=YOUR_KEY`.
+Run `ad-system/cron.php` every 5 minutes. It sends ad alerts, charges saved
+cards for automatic top-ups, and sends weekly summaries on Mondays.
+
+- **Windows (local XAMPP):** the task `FM-CMS Ad Server Cron` runs
+  `ad-system/cron-hidden.vbs` through `wscript.exe`. The wrapper starts
+  `C:\xampp\php\php.exe C:\xampp\htdocs\FM-CMS\ad-system\cron.php` with
+  no visible window. Do not point the task straight at `php.exe`, or a black
+  console window opens every 5 minutes.
+- **Linux / live hosting:** add a cron entry:
+  `*/5 * * * * /usr/bin/php /path/to/site/ad-system/cron.php`
+- **Browser fallback:** set `ADS_CRON_KEY` in `ads-config.php` or the
+  `FM_ADS_CRON_KEY` environment variable, then open
+  `/ad-system/cron.php?key=YOUR_KEY` every 5 minutes from an external cron
+  service.
+
+Check, run or disable the local task:
+
+```bat
+schtasks /Query /TN "FM-CMS Ad Server Cron" /V /FO LIST
+schtasks /Run /TN "FM-CMS Ad Server Cron"
+schtasks /Change /TN "FM-CMS Ad Server Cron" /DISABLE
+schtasks /Change /TN "FM-CMS Ad Server Cron" /ENABLE
+```
 
 ### Stripe webhook events
 
@@ -146,10 +164,11 @@ Set `ADS_MAIL_FROM` or `FM_ADS_MAIL_FROM` to choose the From address.
   iframe to `serve-ad.php?zone=articles` and **Video Ad** for `[video-ad]`.
 - **Menu links:** the CMS `menu_url()` helper adds or removes the site base
   path, so saved links work in `/FM-CMS/` and at a domain root.
-- **Local Windows cron:** the task `FM-CMS Ad Server Cron` runs
-  `C:\xampp\php\php.exe C:\xampp\htdocs\FM-CMS\ad-system\cron.php` every
-  5 minutes. Check it in Task Scheduler or run:
-  `schtasks /Query /TN "FM-CMS Ad Server Cron" /V /FO LIST`
+- **Local Windows cron:** the task `FM-CMS Ad Server Cron` runs every
+  5 minutes through `ad-system/cron-hidden.vbs` (no console window). Check
+  it in Task Scheduler or run
+  `schtasks /Query /TN "FM-CMS Ad Server Cron" /V /FO LIST`. To run by hand
+  and see the output: `C:\xampp\php\php.exe C:\xampp\htdocs\FM-CMS\ad-system\cron.php`.
 - **Email:** alert emails use PHP `mail()`. To test on XAMPP, set up a local
   SMTP relay or change `adsSendAlertEmail()` to use SMTP. Without mail, the
   pause/resume and other cron actions still run.

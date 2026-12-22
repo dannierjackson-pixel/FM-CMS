@@ -14,3 +14,6 @@
 
 # Runtime data
 /data/login_attempts.json
+
+# Local ad server secrets
+/ad-system/ads-config.local.php

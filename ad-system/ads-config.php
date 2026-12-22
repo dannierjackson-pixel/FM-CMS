@@ -7,6 +7,11 @@
  */
 declare(strict_types=1);
 
+// Optional local secrets file (not tracked by git). Keep keys there on local XAMPP.
+if (is_file(__DIR__ . '/ads-config.local.php')) {
+    require __DIR__ . '/ads-config.local.php';
+}
+
 // ---------------------------------------------------------------------------
 // Database (MySQL / MariaDB via phpMyAdmin or similar)
 // Replace these with your real values. Prefer loading from environment
@@ -89,7 +94,7 @@ define('STRIPE_WEBHOOK_SECRET', getenv('FM_ADS_STRIPE_WEBHOOK_SECRET') ?: '');
  * From address for ad alert emails (low budget, paused, weekly summary).
  * Leave blank to use no-reply@<site host> from ADS_SITE_ORIGIN.
  */
-define('ADS_MAIL_FROM', getenv('FM_ADS_MAIL_FROM') ?: '');
+define('ADS_MAIL_FROM', getenv('FM_ADS_MAIL_FROM') ?: 'mynetsocial@protonmail.com');
 
 /**
  * Optional key for running cron.php from a browser:

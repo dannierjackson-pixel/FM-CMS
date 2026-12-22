@@ -70,10 +70,26 @@ show the share buttons.
 LOCAL AD SERVER CRON (WINDOWS)
 ------------------------------
 The ad server alerts, automatic top-ups, and weekly summaries run from
-ad-system/cron.php. The Windows task "FM-CMS Ad Server Cron" runs it every
-5 minutes with:
+ad-system/cron.php every 5 minutes. The Windows task "FM-CMS Ad Server
+Cron" starts it through a hidden wrapper, so no black window opens:
 
+wscript.exe //B //Nologo "C:\xampp\htdocs\FM-CMS\ad-system\cron-hidden.vbs"
+
+The wrapper runs this command:
 C:\xampp\php\php.exe C:\xampp\htdocs\FM-CMS\ad-system\cron.php
+
+Run it now:            schtasks /Run /TN "FM-CMS Ad Server Cron"
+Check the task:        schtasks /Query /TN "FM-CMS Ad Server Cron" /V /FO LIST
+Disable the task:      schtasks /Change /TN "FM-CMS Ad Server Cron" /DISABLE
+Run by hand (output):  C:\xampp\php\php.exe C:\xampp\htdocs\FM-CMS\ad-system\cron.php
+
+To turn the task back on:  schtasks /Change /TN "FM-CMS Ad Server Cron" /ENABLE
+
+On live hosting, use the host cron panel or a real cron entry:
+*/5 * * * * /usr/bin/php /path/to/site/ad-system/cron.php
+
+Without command line access, set ADS_CRON_KEY (or FM_ADS_CRON_KEY), then
+open /ad-system/cron.php?key=YOUR_KEY in a browser every 5 minutes.
 
 See ad-system/SETUP.md for email and Stripe setup.
 
