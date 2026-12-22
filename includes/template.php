@@ -51,7 +51,7 @@ function render_header(string $pageTitle = '', array $meta = []): void {
     <?php endif; ?>
 </head>
 <body>
-<header>
+<header class="site-header">
     <div class="site-branding">
         <?php if ($logoPath): ?>
             <a href="<?= e(url('')) ?>"><img src="<?= e($logoPath) ?>" alt="<?= e($siteName) ?>" class="site-logo"></a>

@@ -38,7 +38,7 @@ a:hover {
 }
 
 /* ========== Header (sticky) ========== */
-header {
+header.site-header {
     background-color: var(--header-bg, #8B0000);
     color: var(--header-text, #ffffff);
     padding: 0.85rem 5%;
@@ -51,26 +51,26 @@ header {
     box-shadow: 0 2px 6px rgba(0,0,0,0.15);
 }
 
-header .site-branding {
+header.site-header .site-branding {
     display: flex;
     align-items: center;
     gap: 12px;
 }
 
-header .site-logo {
+header.site-header .site-logo {
     max-height: 42px;
     width: auto;
     display: block;
 }
 
-header .site-name {
+header.site-header .site-name {
     font-size: 1.35rem;
     font-weight: 600;
     color: var(--header-text, #ffffff);
     margin: 0;
 }
 
-header .site-name a {
+header.site-header .site-name a {
     color: inherit;
 }
 
@@ -299,18 +299,18 @@ footer p {
         padding: 12px 16px;
     }
 
-    header {
+    header.site-header {
         position: relative; /* needed for absolute nav */
         flex-wrap: wrap;
     }
 
-    header .site-name {
+    header.site-header .site-name {
         font-size: 1.2rem;
     }
 }
 
 @media (max-width: 480px) {
-    header {
+    header.site-header {
         padding: 0.7rem 4%;
     }
     .hero h1, .hero h2 {

@@ -63,7 +63,7 @@ render_header($pageTitle, $meta);
     <main>
         <article class="content">
             <?php if (!empty($content)): ?>
-                <header style="margin-bottom:20px;">
+                <div class="post-header" style="margin-bottom:20px;">
                     <?php if ($content['type'] === 'post'): ?>
                         <h1><?= e($content['title']) ?></h1>
                         <p class="post-meta"><?= date('F j, Y', strtotime($content['created_at'])) ?></p>
@@ -83,7 +83,7 @@ render_header($pageTitle, $meta);
                             ?>
                         </p>
                     <?php endif; ?>
-                </header>
+                </div>
             <?php endif; ?>
             <?= render_content((string) $body) /* trusted admin content + ad shortcode */ ?>
         </article>
