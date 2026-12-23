@@ -25,7 +25,7 @@ INSTALLATION
    (chmod 755 or 775 is usually enough).
 3. Visit https://yourdomain.com/install.php in your browser.
 4. Enter a site name, admin username and password.
-5. After installation, delete or rename install.php for security.
+5. After installation, delete or rename install.php for security. The CMS installer also locks itself after install.
 6. Log in at /admin/ and start editing.
 
 If you update an older install, open the Media page once. It adds the new
@@ -72,6 +72,280 @@ automatic video ad runs per page.
 Each page and post has centered share buttons at the bottom, loaded from
 assets/scripts/widget.js. Recent Posts and Categories listing pages do not
 show the share buttons.
+
+USING AD ZONES AND VIDEO ADS ON OTHER SITES
+-------------------------------------------
+FM CMS can show ads in iframes on other sites you own or manage. It can also
+show a video ad over a video on another page. The other site can be on a
+different domain, on a subdomain, or in a folder install (for example,
+inside a WordPress site).
+
+WHAT YOU NEED BEFORE YOU START
+------------------------------
+1. A working FM CMS ad server. See AD SERVER INSTALL AND UPGRADE below and
+   ad-system/SETUP.md.
+2. The public HTTPS address of your FM CMS install. All examples below use
+   https://example.com/fm-cms as that address. Replace it with your real
+   address, and keep the full path to ad-system.
+3. The correct ad server path and origin:
+   - Folder install (https://example.com/fm-cms/):
+     FM_ADS_BASE_PATH=/fm-cms/ad-system
+     FM_ADS_SITE_ORIGIN=https://example.com
+   - Subdomain install (https://ads.example.com/):
+     FM_ADS_BASE_PATH=/ad-system
+     FM_ADS_SITE_ORIGIN=https://ads.example.com
+   Put these values in ad-system/ads-config.local.php or in the server
+   environment. FM_ADS_BASE_PATH starts with / and has no trailing slash.
+   FM_ADS_SITE_ORIGIN has no trailing slash. Use the same database details
+   as the main ad server. In the CMS, set Admin > Settings > Site URL to
+   the same public address.
+4. At least one active and approved ad for the zone you want to use:
+   - Main, mobile, articles and sidebar use image ads.
+   - Video uses video ads. Upload an MP4 or WebM file (maximum 25 MB and
+     60 seconds).
+   - Check the ad dates, budgets, target states and wallet balance. If no ad
+     can be shown, an image zone returns an empty response (HTTP 204). A
+     video overlay sends a close message so the page video shows.
+5. Only put ad code on pages you own or manage. The ad server does not keep
+   a list of allowed sites.
+
+AD ZONES AND IFRAME CODE
+------------------------
+Zones are set in ADS_ZONES in ad-system/ads-config.php. The default zones
+are:
+
+- main     Desktop header or top-of-page image zone.
+- mobile   Phone image zone. Usually used with main through ad-slot.js.
+- articles Image zone for inside an article.
+- sidebar  Sidebar image zone.
+- video    Video zone. Use it with the video overlay script and overlay=1.
+
+The snippets below use the full public URL of your FM CMS install. Keep the
+width and height that fit your page. The ad iframe has no page theme. It
+holds only the ad.
+
+Sidebar zone (300 x 250 example):
+
+<iframe src="https://example.com/fm-cms/ad-system/serve-ad.php?zone=sidebar"
+        title="Advertisement" loading="lazy" scrolling="no"
+        style="border:0;width:300px;height:250px;max-width:100%;"></iframe>
+
+Header or top zone (full width, 170 px high example):
+
+<iframe src="https://example.com/fm-cms/ad-system/serve-ad.php?zone=main"
+        title="Advertisement" loading="lazy" scrolling="no"
+        style="border:0;width:100%;height:170px;"></iframe>
+
+Article zone:
+
+<iframe src="https://example.com/fm-cms/ad-system/serve-ad.php?zone=articles"
+        title="Advertisement" loading="lazy" scrolling="no"
+        style="border:0;width:100%;height:250px;"></iframe>
+
+Mobile zone (standalone example):
+
+<iframe src="https://example.com/fm-cms/ad-system/serve-ad.php?zone=mobile"
+        title="Advertisement" loading="lazy" scrolling="no"
+        style="border:0;width:100%;height:165px;"></iframe>
+
+If an image zone has no active ad, the iframe gets an empty response. The
+iframe still keeps the size you set in style. Hide the empty frame with
+your own page CSS or script if you do not want the empty space.
+
+RESPONSIVE MAIN AND MOBILE ZONE WITH ad-slot.js
+-----------------------------------------------
+Use the optional ad-system/ad-slot.js script to switch one iframe between
+the main zone on wide screens and the mobile zone on narrow screens. This
+keeps the ad frame from loading the desktop ad on a phone first.
+
+<iframe data-ad-src="https://example.com/fm-cms/ad-system/serve-ad.php?zone=main"
+        data-desktop-zone="main"
+        data-mobile-zone="mobile"
+        data-desktop-height="170"
+        data-mobile-height="165"
+        data-ad-breakpoint="768"
+        title="Advertisement" loading="lazy" scrolling="no"
+        style="border:0;width:100%;height:170px;"></iframe>
+<script src="https://example.com/fm-cms/ad-system/ad-slot.js" defer></script>
+
+Rules for ad-slot.js:
+- A responsive iframe has no src. The script sets src to the correct zone
+  before the frame loads. Do not add a src to this iframe.
+- data-ad-src is required. It holds the main zone address.
+- data-desktop-zone defaults to the zone in data-ad-src when that zone is
+  main or articles. data-mobile-zone defaults to mobile.
+- data-ad-breakpoint is optional. It defaults to 768 px. Screens narrower
+  than the breakpoint use the mobile zone.
+- data-desktop-height and data-mobile-height are optional. They change the
+  frame height when the zone switches.
+- An existing iframe that has a src and zone=main or zone=articles also
+  switches when ad-slot.js is on the page. The script keeps other query
+  values and changes only zone. Sidebar and video iframes do not change.
+- Include ad-slot.js once per page. Basic fixed-zone iframes work without it.
+
+VIDEO AD OVER A VIDEO ON ANOTHER SITE
+-------------------------------------
+Add the video overlay script to a page that you control. Put the
+attribute data-video-ad-src on a wrapper element around the video. Any
+element can be the wrapper, not only the CMS .entry-content block.
+
+The script:
+- Finds the first video inside the wrapper. It looks for HTML5 <video>,
+  YouTube, Vimeo, Dailymotion, Facebook video embeds, Quill video embeds
+  and common .video-container embeds.
+- Wraps the video in a 16:9 box with a maximum width of 854 px.
+- Places one ad iframe over the video. The ad video starts muted and
+  autoplays. It has a Skip button and an Ad label. Clicking the ad opens
+  the ad destination in a new tab.
+- Removes the ad when the ad video ends, when the viewer clicks Skip, when
+  the ad fails to load, or when no video ad is ready. The page video then
+  shows again. HTML5 page videos get controls after the wrap.
+- Runs once when the page loads. Put the wrapper and video in the page
+  HTML. It does not start for a video that another script inserts later.
+
+Only one automatic video overlay runs on a page. The script stops if the
+page already has a .fmads-video-ad-slot (for example from a manual
+[video-ad] shortcode). Only the first wrapper with a video is used.
+The script is loaded once per page.
+
+HTML5 video example:
+
+<div data-video-ad-src="https://example.com/fm-cms/ad-system/serve-ad.php?zone=video&amp;overlay=1">
+  <video src="videos/my-video.mp4" controls muted playsinline width="640" height="360"></video>
+</div>
+<script src="https://example.com/fm-cms/assets/js/video-overlay.js" defer></script>
+
+YouTube or Vimeo example:
+
+<div data-video-ad-src="https://example.com/fm-cms/ad-system/serve-ad.php?zone=video&amp;overlay=1">
+  <iframe src="https://www.youtube.com/embed/VIDEO_ID" title="My video"
+          width="640" height="360" style="border:0;" allowfullscreen></iframe>
+</div>
+<script src="https://example.com/fm-cms/assets/js/video-overlay.js" defer></script>
+
+In HTML code, write &amp; between query values. The browser turns it into
+&. Use the full public URL of your FM CMS install for data-video-ad-src
+and for video-overlay.js. Do not use a relative address on another site.
+
+WordPress notes:
+- Put the wrapper and video in a Custom HTML block, or use the page HTML
+  editor. Add the script tag once on that page or in the site footer.
+- Do not add the script twice. Check that caching or minify plugins keep
+  the data-video-ad-src attribute and the script tag in the final HTML.
+- Some security plugins block unknown external scripts or frames. Allow
+  your FM CMS address in the WordPress security policy.
+- Clear the page cache after you change the snippet or the FM CMS address.
+- Use one overlay wrapper per page. A second wrapper does not start a
+  second automatic video ad.
+
+CROSS-DOMAIN CLOSE MESSAGE AND SECURITY
+---------------------------------------
+The ad iframe is served from your FM CMS address. The page can be on a
+different domain. A browser does not let one domain edit the page of
+another domain, so the ad iframe uses postMessage for the close action.
+
+When a video ad ends, is skipped, fails, or no video ad is ready, the ad
+iframe sends this message to its parent page:
+
+{ type: 'fmads-video-ad-close' }
+
+assets/js/video-overlay.js listens for that message. It reads the expected
+origin from data-video-ad-src. It ignores messages from any other origin
+and ignores messages with another type. When the origin matches, it
+removes the .fmads-video-ad-slot element. The page video then shows again.
+Use the overlay script for this. Do not replace it with your own close
+handler unless you keep the same origin check.
+
+This close message only closes the overlay. It does not change the page
+video. The viewer can then play the page video.
+
+HOSTING, HTTPS AND CONTENT SECURITY POLICY
+------------------------------------------
+- Use HTTPS for the FM CMS address. If the other site uses HTTPS and loads
+  an HTTP ad frame, the browser blocks the frame as mixed content.
+- FM CMS does not send X-Frame-Options, so cross-site ad iframes work by
+  default. If your host, CDN or security plugin adds X-Frame-Options or a
+  frame-ancestors rule on the FM CMS host, it can block your ad iframes on
+  other sites. Permit the other site's origin in frame-ancestors, or do
+  not apply that header to /ad-system/serve-ad.php.
+- If the other site has a Content Security Policy, allow your FM CMS origin
+  in frame-src for the ad iframes and in script-src for video-overlay.js
+  and ad-slot.js. Example:
+
+  Content-Security-Policy: frame-src 'self' https://example.com; script-src 'self' https://example.com
+
+  Replace https://example.com with your FM CMS origin (scheme, host and
+  port). Use the full origin, not only the domain name.
+- Ad blockers and privacy extensions can block frames or scripts whose URL
+  contains ad-related names. If a test frame or script does not load,
+  disable those extensions for the test page.
+- Cross-site iframes may lose session cookies because of browser privacy
+  rules. The daily impression cap and click dedupe may not hold on other
+  sites. All sites share the same zone ads. Reports do not split results
+  by site.
+- The ad server does not keep a list of allowed sites. Any page that knows
+  your ad URL can request an ad. Only share the URL with sites you control,
+  and check your ad reports and events for unexpected traffic.
+
+TESTING YOUR EMBED
+------------------
+1. Open the page with the ad code in a normal browser over HTTPS.
+2. Open the browser console and check for errors. Look for blocked frames,
+   mixed content and Content Security Policy errors.
+3. With no active video ad, load the page with the video wrapper. The ad
+   slot should close and the page video should show.
+4. With an active video ad in the video zone, load the page again.
+   - Click Skip inside the ad. The ad slot should close and the page video
+     should show.
+   - Load the page again and let the ad play to the end. The ad slot should
+     close and the page video should show.
+5. For image zones, check that each iframe shows the expected zone ad at
+   desktop width and phone width. With ad-slot.js, resize the browser past
+   the breakpoint and check that the zone switches between main and mobile.
+6. In WordPress, check the result after caching. View the page source and
+   confirm that data-video-ad-src and the script URL are still present.
+
+The video overlay was tested in Edge with the page on http://localhost and
+the ad server on http://127.0.0.1. Four cases were tested:
+- No active video ad: the ad slot closed and the page video showed.
+- Active video ad with a real Skip click: the slot closed and the page video
+  showed.
+- Active video ad played to the end: the ended event fired, the slot closed
+  and the page video showed.
+- Active video ad open when the page sent a close message from its own origin
+  (http://localhost), which is not the ad origin: the slot stayed open. A
+  real Skip click from the ad origin then closed the slot and showed the page
+  video.
+
+TROUBLESHOOTING
+---------------
+- 400 Invalid zone: check the zone name in the URL. Use main, mobile,
+  articles, sidebar or video.
+- 404 or page not found: the ad-system path is wrong. Open the ad URL
+  directly in a browser. Check FM_ADS_BASE_PATH and the folder location.
+- Image iframe is blank: no eligible ad is available. Check that the ad is
+  active and approved, has the correct type and zone, is inside its dates,
+  has budget and wallet money, and matches the visitor state if targeted.
+- Video ad does not appear: check that the wrapper has data-video-ad-src,
+  that it holds a supported video, that the page had the wrapper when it
+  loaded, and that video-overlay.js loaded once without a CSP or ad blocker
+  error. Confirm the page source has the full HTTPS URL.
+- Video ad does not close after Skip or end: check that video-overlay.js is
+  on the page and loads from your FM CMS origin. Check the console for
+  errors. Do not proxy or redirect the ad iframe through another origin,
+  because the close message origin check will reject it. Use the full URL
+  of your FM CMS install in data-video-ad-src.
+- Video wrapper is in the wrong place or size: the script creates a 16:9
+  box with a maximum width of 854 px and centers it. Adjust the wrapper or
+  its parent with your page CSS. The script sets the page video to 100%
+  width and height inside that box.
+- Main/mobile iframe does not switch: load ad-slot.js once, remove src from
+  the responsive iframe, keep data-ad-src on that iframe, and check
+  data-ad-breakpoint and the two zone names.
+- WordPress page lost the overlay code: caching or minify plugins may strip
+  data attributes or move scripts. Clear the cache and check the final HTML.
+- Frame is blocked on HTTPS: use an HTTPS FM CMS address and check CSP and
+  frame-ancestors rules on both sites.
 
 LOCAL AD SERVER CRON (WINDOWS)
 ------------------------------
@@ -235,6 +509,12 @@ refund, list failed automatic top-ups and set a retry for the next cron run.
 Every top-up, refund and adjustment has a printable receipt. Advertisers see
 their own receipts on My account and can turn the weekly summary email on or
 off under Update details.
+
+STRIPE WEBHOOKS
+---------------
+The Stripe webhook at /ad-system/stripe-webhook.php must receive both
+checkout.session.completed and payment_intent.succeeded events. Duplicate
+deliveries do not add a second wallet credit. See ad-system/SETUP.md.
 
 AD DESTINATION URL SAFETY
 -------------------------

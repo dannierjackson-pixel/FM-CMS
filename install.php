@@ -20,16 +20,14 @@ $dataDir = $root . '/data';
 $configFile = $root . '/includes/config.php';
 $dbFile = $dataDir . '/cms.sqlite';
 
-// Already installed?
-if (file_exists($configFile) && file_exists($dbFile) && $step < 4) {
-    // Allow re-run only if forced
-    if (!isset($_GET['force'])) {
-        die('<!DOCTYPE html><html><head><title>Already Installed</title></head><body style="font-family:sans-serif;padding:40px;">
-            <h1>Family Market CMS is already installed</h1>
-            <p>If you need to reinstall, delete <code>includes/config.php</code> and the <code>data/</code> folder, then run this again.</p>
-            <p><a href="./">Go to site</a> &nbsp;|&nbsp; <a href="admin/">Admin</a></p>
-            </body></html>');
-    }
+// Already installed? Block every request until the old install is removed by hand.
+if (file_exists($configFile) || file_exists($dbFile)) {
+    http_response_code(403);
+    die('<!DOCTYPE html><html><head><title>Already Installed</title></head><body style="font-family:sans-serif;padding:40px;">
+        <h1>Family Market CMS is already installed</h1>
+        <p>This installer is locked. If you need to reinstall, delete <code>includes/config.php</code> and the <code>data/</code> folder by hand, then run this again.</p>
+        <p><a href="./">Go to site</a> &nbsp;|&nbsp; <a href="admin/">Admin</a></p>
+        </body></html>');
 }
 
 // Ensure data directory exists and is writable

@@ -42,14 +42,26 @@ No card data is stored on your server. Advertisers choose a preset amount on `to
    - `FM_ADS_STRIPE_PUBLISHABLE` (optional, reserved)
 3. In Stripe Dashboard -> Developers -> Webhooks -> Add endpoint:
    - URL: `https://yoursite.com/ad-system/stripe-webhook.php`
-   - Event: `checkout.session.completed`
+   - Events: `checkout.session.completed` and `payment_intent.succeeded`
    - Copy the signing secret into `FM_ADS_STRIPE_WEBHOOK_SECRET`.
+   - `checkout.session.completed` credits wallet top-ups and saves cards for automatic top-up.
+   - `payment_intent.succeeded` completes an automatic top-up credit if the cron request is interrupted or Stripe retries.
 4. Confirm `ADS_SITE_ORIGIN` matches your real HTTPS origin.
 5. Advertiser flow: Dashboard -> **Add funds** -> choose amount -> Stripe -> return to `top-up-success.php`.
 
 Preset amounts are in `ADS_TOPUP_PRESETS_CENTS` (default $10, $25, $50, $100).
 
+Stripe can deliver the same webhook event more than once. Duplicate deliveries are safe. The webhook checks the checkout status and the automatic top-up status inside a locked database transaction. Wallet credits use the Stripe Checkout session ID or PaymentIntent ID as a unique reference. A duplicate delivery returns HTTP 200 and does not add a second wallet credit.
+
 Until Stripe keys are set, `top-up.php` shows a clear "not configured" message and does not break the rest of the app.
+
+## Other sites, WordPress folders and subdomains
+
+You can install FM CMS in a folder inside another site (for example `/fm-cms/` inside a WordPress site) or on a subdomain (for example `https://ads.example.com/`). Set `ADS_BASE_PATH` and `ADS_SITE_ORIGIN` to the public address of that install. For a folder install use `ADS_BASE_PATH=/fm-cms/ad-system` and `ADS_SITE_ORIGIN=https://example.com`; for a subdomain install use `ADS_BASE_PATH=/ad-system` and `ADS_SITE_ORIGIN=https://ads.example.com`.
+
+Other sites you own can use absolute zone iframe URLs such as `https://example.com/fm-cms/ad-system/serve-ad.php?zone=sidebar`. For a video ad over a video on another site, put `data-video-ad-src` on the wrapper around the video, load `assets/js/video-overlay.js` from your FM CMS address, and allow framing and scripts from your FM CMS address if that site has a security policy. See the main `README.txt` for both embed snippets and WordPress notes.
+
+Cross-site iframes may lose session cookies, so daily impression caps and click dedupe may not hold on other sites. All sites share the same zone ads, and reports do not split results by site.
 
 ## Account security
 

@@ -6,6 +6,7 @@
  */
 require_once __DIR__ . '/../includes/config.php';
 require_once __DIR__ . '/../includes/auth.php';
+require_once __DIR__ . '/../includes/backup-dump.php';
 require_admin();
 
 function backup_add_directory(ZipArchive $zip, string $dir, string $prefix): void {
@@ -37,25 +38,21 @@ function backup_ad_database_sql(): ?string {
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
         ]);
         $tables = $pdo->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN);
-        $sql = "-- FM CMS ad server database backup\n-- Created: " . date('c') . "\n\n"
-            . "SET FOREIGN_KEY_CHECKS=0;\n\n";
+        $tableData = [];
         foreach ($tables as $table) {
             $quoted = '`' . str_replace('`', '``', $table) . '`';
             $create = $pdo->query('SHOW CREATE TABLE ' . $quoted)->fetch(PDO::FETCH_NUM);
-            $sql .= ($create[1] ?? '') . ";\n\n";
-            foreach ($pdo->query('SELECT * FROM ' . $quoted) as $row) {
-                $cols = [];
-                $vals = [];
-                foreach ($row as $col => $val) {
-                    $cols[] = '`' . str_replace('`', '``', $col) . '`';
-                    $vals[] = ($val === null) ? 'NULL' : $pdo->quote((string) $val);
-                }
-                $sql .= 'INSERT INTO ' . $quoted . ' (' . implode(', ', $cols) . ') VALUES (' . implode(', ', $vals) . ");\n";
-            }
-            $sql .= "\n";
+            $tableData[] = [
+                'name'   => (string) $table,
+                'create' => (string) ($create[1] ?? ''),
+                'rows'   => $pdo->query('SELECT * FROM ' . $quoted)->fetchAll(),
+            ];
         }
-        $sql .= "SET FOREIGN_KEY_CHECKS=1;\n";
-        return $sql;
+        return backupBuildAdDatabaseSql(
+            $tableData,
+            static fn (string $value): string => (string) $pdo->quote($value),
+            date('c')
+        );
     } catch (Throwable $e) {
         return "-- Ad database backup failed: " . str_replace(["\r", "\n"], ' ', $e->getMessage()) . "\n";
     }

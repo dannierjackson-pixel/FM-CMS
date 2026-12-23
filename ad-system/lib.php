@@ -1409,6 +1409,15 @@ function adsChargeAdWallet(PDO $pdo, int $userId, int $adId, int $cents, string 
 }
 
 /**
+ * True when this impression number reaches a paid 1,000-impression step.
+ */
+function adsImpressionChargeDue(int $impressionNumber, int $freeLimit, int $cpmCents): bool
+{
+    $billable = $impressionNumber - max(0, $freeLimit);
+    return $cpmCents > 0 && $billable > 0 && $billable % 1000 === 0;
+}
+
+/**
  * Budget, expiry, and pause state for one ad.
  *
  * @param array<string, int> $pricing

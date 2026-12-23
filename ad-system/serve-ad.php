@@ -115,10 +115,20 @@ if ($eligible === []) {
 <body style="margin:0;background:transparent;">
 <script>
 (function () {
-    var frame = window.frameElement;
-    var slot = frame && frame.closest ? frame.closest('.fmads-video-ad-slot') : null;
+    var frame = null;
+    try {
+        frame = window.frameElement;
+    } catch (e) {}
+    var slot = null;
+    try {
+        slot = frame && frame.closest ? frame.closest('.fmads-video-ad-slot') : null;
+    } catch (e) {}
     if (slot && slot.parentNode)
         slot.parentNode.removeChild(slot);
+    try {
+        if (window.parent && window.parent !== window)
+            window.parent.postMessage({ type: 'fmads-video-ad-close' }, '*');
+    } catch (e) {}
 })();
 </script>
 </body>
@@ -142,32 +152,48 @@ $cpmCents = (int) $rates['cpm_cents'];
 $countImpression = !adsIsBot() && adsVisitorImpressionAllowed((int) $ad['id']);
 
 if ($countImpression) {
+    $adId = (int) $ad['id'];
+
     try {
-        adsRecordAdEvent($pdo, (int) $ad['id'], 'impression');
-    } catch (Throwable $e) {
-        error_log('Ad impression tracking failed: ' . $e->getMessage());
-        $countImpression = false;
-        // Still show the ad; tracking failure should not blank the slot.
-    }
-}
+        $pdo->beginTransaction();
 
-// Charge the price of 1,000 impressions once that many billed views are reached.
-if ($countImpression && $cpmCents > 0) {
-    $billable = (int) $ad['impression_count'] + 1 - $freeLimit;
+        // Lock the ad row so only one request can count and bill an impression at a time.
+        $lock = $pdo->prepare('SELECT id FROM ads WHERE id = :id FOR UPDATE');
+        $lock->execute(['id' => $adId]);
+        if ($lock->fetchColumn() === false) {
+            $pdo->rollBack();
+            $countImpression = false;
+        } else {
+            adsRecordAdEvent($pdo, $adId, 'impression');
 
-    if ($billable > 0 && $billable % 1000 === 0) {
-        try {
-            adsChargeAdWallet(
-                $pdo,
-                (int) $ad['owner_user_id'],
-                (int) $ad['id'],
-                $cpmCents,
-                ($adType === 'video' ? 'Video: ' : '')
-                    . '1,000 impressions on ad #' . (int) $ad['id']
+            $countStmt = $pdo->prepare(
+                "SELECT COUNT(*) FROM ad_events
+                 WHERE ad_id = :id AND event_type = 'impression'"
             );
-        } catch (Throwable $e) {
-            error_log('Impression charge failed: ' . $e->getMessage());
+            $countStmt->execute(['id' => $adId]);
+            $impressionNumber = (int) $countStmt->fetchColumn();
+
+            // Charge the price of 1,000 impressions once that many billed views are reached.
+            if (adsImpressionChargeDue($impressionNumber, $freeLimit, $cpmCents)) {
+                adsChargeAdWallet(
+                    $pdo,
+                    (int) $ad['owner_user_id'],
+                    $adId,
+                    $cpmCents,
+                    ($adType === 'video' ? 'Video: ' : '')
+                        . '1,000 impressions on ad #' . $adId
+                );
+            }
+
+            $pdo->commit();
         }
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        $countImpression = false;
+        error_log('Ad impression tracking failed: ' . $e->getMessage());
+        // Still show the ad; tracking failure should not blank the slot.
     }
 }
 
@@ -206,15 +232,27 @@ if ($adType === 'video') {
     </div>
     <script>
     (function () {
-        var frame = window.frameElement;
-        var slot = frame && frame.closest ? frame.closest('.fmads-video-ad-slot') : null;
+        var frame = null;
+        try {
+            frame = window.frameElement;
+        } catch (e) {}
+        var slot = null;
+        try {
+            slot = frame && frame.closest ? frame.closest('.fmads-video-ad-slot') : null;
+        } catch (e) {}
 
         function closeSlot() {
             if (slot && slot.parentNode) {
                 slot.parentNode.removeChild(slot);
-            } else if (frame) {
-                frame.style.display = 'none';
+            } else if (frame && frame.style) {
+                try {
+                    frame.style.display = 'none';
+                } catch (e) {}
             }
+            try {
+                if (window.parent && window.parent !== window)
+                    window.parent.postMessage({ type: 'fmads-video-ad-close' }, '*');
+            } catch (e) {}
         }
 
         var video = document.getElementById('fmads-video');

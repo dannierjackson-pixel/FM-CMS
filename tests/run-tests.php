@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../ad-system/lib.php';
 require_once __DIR__ . '/../includes/path-honeypot.php';
+require_once __DIR__ . '/../includes/backup-dump.php';
 
 $passed = 0;
 $failed = 0;
@@ -170,6 +171,97 @@ checkSame('honeypot strips install folder', '/.env', PathHoneypot::requestPath()
 $_SERVER['REQUEST_URI'] = '/.env?x=1';
 $_SERVER['SCRIPT_NAME'] = '/honeypot.php';
 checkSame('honeypot root path works', '/.env', PathHoneypot::requestPath());
+// Backup dump builder: foreign key guard, table drops, values and closing guard
+$backupQuote = static fn (string $v): string => "'" . str_replace("'", "''", $v) . "'";
+$backupDump = backupBuildAdDatabaseSql([
+    [
+        'name' => 'ad_alerts',
+        'create' => "CREATE TABLE `ad_alerts` (id INT PRIMARY KEY, alert_key VARCHAR(128))",
+        'rows' => [['id' => 1, 'alert_key' => "O'Reilly"]],
+    ],
+    [
+        'name' => 'ads',
+        'create' => "CREATE TABLE `ads` (id INT PRIMARY KEY)",
+        'rows' => [],
+    ],
+], $backupQuote, '2026-01-02T03:04:05+00:00');
+check('backup dump starts with foreign key guard', str_starts_with($backupDump, "-- FM CMS ad server database backup") && strpos($backupDump, "SET FOREIGN_KEY_CHECKS=0;") < strpos($backupDump, "DROP TABLE IF EXISTS `ad_alerts`;"));
+check('backup dump drops ad_alerts before create', strpos($backupDump, "DROP TABLE IF EXISTS `ad_alerts`;") !== false && strpos($backupDump, "DROP TABLE IF EXISTS `ad_alerts`;") < strpos($backupDump, "CREATE TABLE `ad_alerts`"));
+check('backup dump drops ads before create', strpos($backupDump, "DROP TABLE IF EXISTS `ads`;") !== false && strpos($backupDump, "DROP TABLE IF EXISTS `ads`;") < strpos($backupDump, "CREATE TABLE `ads`"));
+check('backup dump quotes row values', str_contains($backupDump, "INSERT INTO `ad_alerts` (`id`, `alert_key`) VALUES ('1', 'O''Reilly');"));
+check('backup dump ends with foreign key guard on', str_ends_with($backupDump, "SET FOREIGN_KEY_CHECKS=1;\n"));
+
+// Impression billing boundary and race guard
+check('billing not due at impression 999', !adsImpressionChargeDue(999, 0, 500));
+check('billing due at impression 1000', adsImpressionChargeDue(1000, 0, 500));
+check('billing not due at impression 1001', !adsImpressionChargeDue(1001, 0, 500));
+check('billing due again at impression 2000', adsImpressionChargeDue(2000, 0, 500));
+check('free allowance moves first charge to impression 2000', !adsImpressionChargeDue(1000, 1000, 500) && adsImpressionChargeDue(2000, 1000, 500));
+check('zero CPM never charges', !adsImpressionChargeDue(1000, 0, 0));
+$serveSource = (string) file_get_contents(__DIR__ . '/../ad-system/serve-ad.php');
+$txPos = strpos($serveSource, 'beginTransaction()');
+$lockPos = strpos($serveSource, 'FOR UPDATE');
+$eventPos = strpos($serveSource, "adsRecordAdEvent(\$pdo, \$adId, 'impression')");
+$countPos = strpos($serveSource, "WHERE ad_id = :id AND event_type = 'impression'");
+$duePos = strpos($serveSource, 'adsImpressionChargeDue(');
+$commitPos = strpos($serveSource, 'commit()');
+check(
+    'serve-ad keeps impression billing inside one locked transaction',
+    $txPos !== false && $lockPos !== false && $eventPos !== false && $countPos !== false && $duePos !== false && $commitPos !== false
+        && $txPos < $lockPos && $lockPos < $eventPos && $eventPos < $countPos && $countPos < $duePos && $duePos < $commitPos
+);
+
+// Video overlay wrong-origin close-message guard
+$overlaySource = (string) file_get_contents(__DIR__ . '/../assets/js/video-overlay.js');
+$closeListenerPos = strpos($overlaySource, "window.addEventListener('message'");
+$originGuardPos = strpos($overlaySource, 'event.origin !== activeAdOrigin');
+$typeGuardPos = strpos($overlaySource, "data.type !== 'fmads-video-ad-close'");
+$removeSlotPos = $closeListenerPos === false ? false : strpos($overlaySource, 'removeActiveSlot();', $closeListenerPos);
+check(
+    'video overlay rejects a wrong-origin close message before removing the slot',
+    $closeListenerPos !== false && $originGuardPos !== false && $typeGuardPos !== false && $removeSlotPos !== false
+        && $closeListenerPos < $originGuardPos && $originGuardPos < $removeSlotPos
+        && $closeListenerPos < $typeGuardPos && $typeGuardPos < $removeSlotPos
+);
+check(
+    'video overlay derives the allowed close-message origin from data-video-ad-src',
+    str_contains($overlaySource, 'activeAdOrigin = originFor(adSrc);')
+        && str_contains($overlaySource, 'return new URL(src, window.location.href).origin;')
+);
+$closeMessageCount = substr_count($serveSource, "window.parent.postMessage({ type: 'fmads-video-ad-close' }, '*')");
+check('serve-ad sends the video close message for no-ad and overlay close', $closeMessageCount >= 2, 'count=' . $closeMessageCount);
+
+// Installer lock: a forced POST request must be blocked and keep the files
+$installRoot = rtrim(sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR . 'fmcms-install-lock-test-' . bin2hex(random_bytes(6));
+mkdir($installRoot . '/includes', 0777, true);
+mkdir($installRoot . '/data', 0777, true);
+copy(__DIR__ . '/../install.php', $installRoot . '/install.php');
+$testConfig = "<?php\n// test config\n";
+file_put_contents($installRoot . '/includes/config.php', $testConfig);
+file_put_contents($installRoot . '/data/cms.sqlite', 'test-db-file');
+$installWrapper = $installRoot . '/run-install.php';
+file_put_contents(
+    $installWrapper,
+    "<?php\n"
+    . "\$_GET = ['step' => '2', 'force' => '1'];\n"
+    . "\$_SERVER['REQUEST_METHOD'] = 'POST';\n"
+    . "\$_POST = ['site_name' => 'Bad', 'admin_user' => 'bad_test', 'admin_pass' => 'badpass123456', 'admin_pass2' => 'badpass123456'];\n"
+    . "require __DIR__ . '/install.php';\n"
+);
+$installOut = [];
+$installCode = 0;
+exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($installWrapper) . ' 2>&1', $installOut, $installCode);
+$installText = implode("\n", $installOut);
+check('installer lock blocks forced POST', stripos($installText, 'already installed') !== false || stripos($installText, 'installer is locked') !== false, trim($installText));
+check('installer lock keeps config and database files', is_file($installRoot . '/includes/config.php') && file_get_contents($installRoot . '/includes/config.php') === $testConfig && is_file($installRoot . '/data/cms.sqlite') && file_get_contents($installRoot . '/data/cms.sqlite') === 'test-db-file');
+@unlink($installWrapper);
+@unlink($installRoot . '/install.php');
+@unlink($installRoot . '/includes/config.php');
+@unlink($installRoot . '/data/cms.sqlite');
+@rmdir($installRoot . '/includes');
+@rmdir($installRoot . '/data');
+@rmdir($installRoot);
+
 // Password reset input checks
 $memPdo = new PDO('sqlite::memory:');
 check('bad reset token rejected', adsPasswordResetLookup($memPdo, 'bad-token') === null);

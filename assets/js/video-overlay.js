@@ -1,6 +1,7 @@
 /*!
  * Family Market CMS - Automatic video ad overlay
- * Covers the first embedded video in a page or post with one video ad slot.
+ * Covers the first embedded video in a container with data-video-ad-src.
+ * Works on FM CMS pages and on other sites that include this script.
  * Developer Dannie R Jackson Copyright 2026
  * All Rights Reserved.
  */
@@ -12,22 +13,36 @@
     }
     window.fmadsVideoOverlayInit = true;
 
-    function start() {
-        var content = document.querySelector('.entry-content');
-        if (!content) {
+    var activeAdOrigin = '';
+
+    function originFor(src) {
+        try {
+            return new URL(src, window.location.href).origin;
+        } catch (error) {
+            return '';
+        }
+    }
+
+    function removeActiveSlot() {
+        var slot = document.querySelector('.fmads-video-ad-slot');
+        if (slot && slot.parentNode) {
+            slot.parentNode.removeChild(slot);
+        }
+    }
+
+    // The ad iframe sends this message when an ad ends, is skipped, or is not available.
+    window.addEventListener('message', function (event) {
+        if (!activeAdOrigin || event.origin !== activeAdOrigin) {
             return;
         }
-
-        // A manual [video-ad] shortcode or an earlier slot already owns the video ad.
-        if (window.fmadsVideoAdShown || document.querySelector('.fmads-video-ad-slot')) {
+        var data = event.data;
+        if (!data || typeof data !== 'object' || data.type !== 'fmads-video-ad-close') {
             return;
         }
+        removeActiveSlot();
+    });
 
-        var adSrc = content.getAttribute('data-video-ad-src') || '';
-        if (!adSrc) {
-            return;
-        }
-
+    function findFirstVideo(content) {
         var candidates = content.querySelectorAll(
             'video, iframe.ql-video, ' +
             'iframe[src*="youtube.com"], iframe[src*="youtube-nocookie.com"], ' +
@@ -35,7 +50,6 @@
             'iframe[src*="dailymotion.com"], iframe[src*="facebook.com/plugins/video"], ' +
             '.video-container iframe, .video-container video'
         );
-        var video = null;
 
         for (var i = 0; i < candidates.length; i++) {
             var node = candidates[i];
@@ -48,15 +62,41 @@
                     continue;
                 }
             }
-            video = node;
-            break;
+            return node;
+        }
+        return null;
+    }
+
+    function start() {
+        // A manual [video-ad] shortcode or an earlier slot already owns the video ad.
+        if (window.fmadsVideoAdShown || document.querySelector('.fmads-video-ad-slot')) {
+            return;
         }
 
-        if (!video) {
+        // Work with the CMS .entry-content block and any other chosen container.
+        var containers = document.querySelectorAll('[data-video-ad-src]');
+        var content = null;
+        var adSrc = '';
+        var video = null;
+
+        for (var c = 0; c < containers.length; c++) {
+            content = containers[c];
+            adSrc = (content.getAttribute('data-video-ad-src') || '').trim();
+            if (!adSrc) {
+                continue;
+            }
+            video = findFirstVideo(content);
+            if (video) {
+                break;
+            }
+        }
+
+        if (!video || !content || !adSrc) {
             return;
         }
 
         window.fmadsVideoAdShown = true;
+        activeAdOrigin = originFor(adSrc);
 
         var wrap = document.createElement('div');
         wrap.className = 'fmads-video-ad-wrap';
