@@ -79,9 +79,114 @@ function slugify(string $text): string {
 }
 
 /**
+ * Create the permanent header menu items and their pages when missing.
+ * Home, Recent Posts, and Categories stay locked in the first three positions.
+ */
+function ensure_permanent_menu_items(): void {
+    static $done = false;
+    if ($done) {
+        return;
+    }
+    $db = get_db();
+
+    $columns = $db->query('PRAGMA table_info(menu_items)')->fetchAll(PDO::FETCH_COLUMN, 1);
+    if (!in_array('is_permanent', $columns, true)) {
+        $db->exec('ALTER TABLE menu_items ADD COLUMN is_permanent INTEGER NOT NULL DEFAULT 0');
+    }
+
+    $permanentPages = [
+        'recent' => [
+            'title' => 'Recent Posts',
+            'content' => '[recent-posts]',
+            'excerpt' => 'The newest published posts.',
+            'meta_title' => 'Recent Posts',
+            'meta_description' => 'The newest published posts.',
+        ],
+        'categories' => [
+            'title' => 'Categories',
+            'content' => '[categories]',
+            'excerpt' => 'Browse published posts by category.',
+            'meta_title' => 'Categories',
+            'meta_description' => 'Browse published posts by category.',
+        ],
+    ];
+
+    $pageIds = [];
+    $selectPage = $db->prepare('SELECT id, status FROM content WHERE slug = ? LIMIT 1');
+    $insertPage = $db->prepare('INSERT INTO content (title, slug, type, status, content, excerpt, meta_title, meta_description) VALUES (?,?,?,?,?,?,?,?)');
+    $publishPage = $db->prepare('UPDATE content SET status = ? WHERE id = ?');
+    foreach ($permanentPages as $slug => $page) {
+        $selectPage->execute([$slug]);
+        $row = $selectPage->fetch();
+        if ($row) {
+            $pageIds[$slug] = (int) $row['id'];
+            if ($row['status'] !== 'published') {
+                $publishPage->execute(['published', $pageIds[$slug]]);
+            }
+        } else {
+            $insertPage->execute([
+                $page['title'],
+                $slug,
+                'page',
+                'published',
+                $page['content'],
+                $page['excerpt'],
+                $page['meta_title'],
+                $page['meta_description'],
+            ]);
+            $pageIds[$slug] = (int) $db->lastInsertId();
+        }
+    }
+
+    $home = $db->query("SELECT id FROM content WHERE slug = 'home' LIMIT 1")->fetch();
+    if ($home) {
+        $pageIds['home'] = (int) $home['id'];
+    }
+
+    $permanentItems = [
+        ['label' => 'Home', 'url' => '/', 'slug' => 'home', 'order' => 0],
+        ['label' => 'Recent Posts', 'url' => '/recent', 'slug' => 'recent', 'order' => 1],
+        ['label' => 'Categories', 'url' => '/categories', 'slug' => 'categories', 'order' => 2],
+    ];
+    $findItem = $db->prepare('SELECT id FROM menu_items WHERE url = ? ORDER BY is_permanent DESC, id ASC LIMIT 1');
+    $updateItem = $db->prepare('UPDATE menu_items SET label = ?, url = ?, sort_order = ?, is_visible = 1, is_auto = 1, is_permanent = 1, content_id = ? WHERE id = ?');
+    $insertItem = $db->prepare('INSERT INTO menu_items (label, url, sort_order, is_visible, is_auto, is_permanent, content_id) VALUES (?,?,?,1,1,1,?)');
+    foreach ($permanentItems as $item) {
+        $findItem->execute([$item['url']]);
+        $menuId = $findItem->fetchColumn();
+        $contentId = $pageIds[$item['slug']] ?? null;
+        if ($menuId) {
+            $updateItem->execute([$item['label'], $item['url'], $item['order'], $contentId, (int) $menuId]);
+        } else {
+            $insertItem->execute([$item['label'], $item['url'], $item['order'], $contentId]);
+        }
+    }
+
+    // Keep all custom links after the three locked links, preserving their order.
+    $others = $db->query('SELECT id, sort_order FROM menu_items WHERE is_permanent = 0 ORDER BY sort_order ASC, id ASC')->fetchAll();
+    $needsShift = false;
+    foreach ($others as $other) {
+        if ((int) $other['sort_order'] < 3) {
+            $needsShift = true;
+            break;
+        }
+    }
+    if ($needsShift) {
+        $updateOrder = $db->prepare('UPDATE menu_items SET sort_order = ? WHERE id = ?');
+        $order = 3;
+        foreach ($others as $other) {
+            $updateOrder->execute([$order++, (int) $other['id']]);
+        }
+    }
+
+    $done = true;
+}
+
+/**
  * Get all published menu items ordered
  */
 function get_menu_items(): array {
+    ensure_permanent_menu_items();
     $db = get_db();
     $stmt = $db->query('SELECT * FROM menu_items WHERE is_visible = 1 ORDER BY sort_order ASC, id ASC');
     return $stmt->fetchAll();

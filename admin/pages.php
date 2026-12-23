@@ -9,6 +9,7 @@ require_once __DIR__ . '/../includes/auth.php';
 require_admin();
 
 $db = get_db();
+ensure_permanent_menu_items();
 
 // Handle delete
 if (isset($_GET['delete']) && verify_csrf()) {
@@ -20,10 +21,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_id'])) {
         redirect('/admin/pages.php');
     }
     $id = (int)$_POST['delete_id'];
+    $permanent = $db->prepare('SELECT 1 FROM menu_items WHERE content_id = ? AND is_permanent = 1 LIMIT 1');
+    $permanent->execute([$id]);
+    if ($permanent->fetchColumn()) {
+        set_flash('error', 'This page has a permanent menu link and cannot be deleted.');
+        redirect('/admin/pages.php');
+    }
     $stmt = $db->prepare('DELETE FROM content WHERE id = ?');
     $stmt->execute([$id]);
-    // Also remove auto menu items
-    $db->prepare('DELETE FROM menu_items WHERE content_id = ?')->execute([$id]);
+    // Also remove non-permanent auto menu items
+    $db->prepare('DELETE FROM menu_items WHERE content_id = ? AND is_permanent = 0')->execute([$id]);
     set_flash('success', 'Content deleted.');
     redirect('/admin/pages.php');
 }
@@ -39,6 +46,7 @@ $sql .= ' ORDER BY updated_at DESC';
 $stmt = $db->prepare($sql);
 $stmt->execute($params);
 $items = $stmt->fetchAll();
+$permanentContentIds = array_flip(array_map('intval', $db->query('SELECT content_id FROM menu_items WHERE is_permanent = 1 AND content_id IS NOT NULL')->fetchAll(PDO::FETCH_COLUMN)));
 
 $pageTitle = 'Pages & Posts';
 require __DIR__ . '/admin-header.php';
@@ -82,11 +90,15 @@ require __DIR__ . '/admin-header.php';
                     <?php if ($item['status'] === 'published'): ?>
                         <a href="<?= e(url($item['slug'])) ?>" target="_blank" class="btn btn-sm btn-secondary">View</a>
                     <?php endif; ?>
-                    <form method="post" style="display:inline;" onsubmit="return confirm('Delete this item?');">
-                        <?= csrf_field() ?>
-                        <input type="hidden" name="delete_id" value="<?= (int)$item['id'] ?>">
-                        <button type="submit" class="btn btn-sm btn-danger">Delete</button>
-                    </form>
+                    <?php if (isset($permanentContentIds[(int)$item['id']])): ?>
+                        <span class="help">Permanent</span>
+                    <?php else: ?>
+                        <form method="post" style="display:inline;" onsubmit="return confirm('Delete this item?');">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="delete_id" value="<?= (int)$item['id'] ?>">
+                            <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                        </form>
+                    <?php endif; ?>
                 </td>
             </tr>
             <?php endforeach; ?>

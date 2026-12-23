@@ -9,6 +9,7 @@ require_once __DIR__ . '/../includes/auth.php';
 require_admin();
 
 $db = get_db();
+ensure_permanent_menu_items();
 $id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
 $type = $_GET['type'] ?? 'page';
 if (!in_array($type, ['page', 'post'])) $type = 'page';
@@ -42,6 +43,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $metaKeys  = trim($_POST['meta_keywords'] ?? '');
     $ogImage   = trim($_POST['og_image'] ?? '');
     $type      = $_POST['type'] ?? $type;
+
+    $isPermanentPage = false;
+    if ($id) {
+        $permStmt = $db->prepare('SELECT 1 FROM menu_items WHERE content_id = ? AND is_permanent = 1 LIMIT 1');
+        $permStmt->execute([$id]);
+        $isPermanentPage = (bool)$permStmt->fetchColumn();
+    }
+    if ($isPermanentPage) {
+        // Keep permanent page links working: do not let the slug or status change.
+        $slug = (string)$item['slug'];
+        $status = 'published';
+        $type = (string)$item['type'];
+    }
 
     if ($title === '') {
         set_flash('error', 'Title is required.');

@@ -126,6 +126,7 @@ if ($step === 2 && $_SERVER['REQUEST_METHOD'] === 'POST') {
                 sort_order INTEGER NOT NULL DEFAULT 0,
                 is_visible INTEGER NOT NULL DEFAULT 1,
                 is_auto INTEGER NOT NULL DEFAULT 0,         -- was auto-added from a page
+                is_permanent INTEGER NOT NULL DEFAULT 0,    -- locked menu link
                 content_id INTEGER,
                 FOREIGN KEY (content_id) REFERENCES content(id) ON DELETE SET NULL
             )');
@@ -215,9 +216,40 @@ if ($step === 2 && $_SERVER['REQUEST_METHOD'] === 'POST') {
                 'Welcome to your new website.'
             ]);
 
-            // Add Home to menu
-            $pdo->exec("INSERT INTO menu_items (label, url, sort_order, is_visible, is_auto, content_id)
-                        VALUES ('Home', '/', 0, 1, 1, 1)");
+            $homeId = (int)$pdo->lastInsertId();
+
+            // Create the permanent listing pages.
+            $pageStmt = $pdo->prepare('INSERT INTO content (title, slug, type, status, content, excerpt, meta_title, meta_description)
+                        VALUES (?,?,?,?,?,?,?,?)');
+            $pageStmt->execute([
+                'Recent Posts',
+                'recent',
+                'page',
+                'published',
+                '[recent-posts]',
+                'The newest published posts.',
+                'Recent Posts',
+                'The newest published posts.'
+            ]);
+            $recentId = (int)$pdo->lastInsertId();
+            $pageStmt->execute([
+                'Categories',
+                'categories',
+                'page',
+                'published',
+                '[categories]',
+                'Browse published posts by category.',
+                'Categories',
+                'Browse published posts by category.'
+            ]);
+            $categoriesId = (int)$pdo->lastInsertId();
+
+            // Add the three permanent menu links in fixed order.
+            $menuStmt = $pdo->prepare('INSERT INTO menu_items (label, url, sort_order, is_visible, is_auto, is_permanent, content_id)
+                        VALUES (?,?,?,1,1,1,?)');
+            $menuStmt->execute(['Home', '/', 0, $homeId]);
+            $menuStmt->execute(['Recent Posts', '/recent', 1, $recentId]);
+            $menuStmt->execute(['Categories', '/categories', 2, $categoriesId]);
 
             // Write config.php
             $configContent = "<?php\n"
