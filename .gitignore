@@ -1,4 +1,5 @@
-# Local SQLite database (runtime data)
+# Local configuration and SQLite database (runtime data)
+/includes/config.php
 /data/*.sqlite
 /data/*.sqlite-*
 /data/*.sqlite.original

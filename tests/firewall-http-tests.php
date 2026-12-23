@@ -491,6 +491,7 @@ if (!is_file($ctrlConfigFile) || !is_file($ctrlOptionsFile) || !is_file($ctrlWhi
 } else {
     $ctrlPdo = null;
     $ctrlBaseOptions = firewall_load_options();
+    $ctrlBaseWhitelist = firewall_admin_whitelist();
     if (!is_array($ctrlBaseOptions)) {
         fwHttpCheck('live optional controls firewall options are readable', false);
     } else {
@@ -736,7 +737,11 @@ if (!is_file($ctrlConfigFile) || !is_file($ctrlOptionsFile) || !is_file($ctrlWhi
         fwHttpCheck('live optional controls cleanup restored files and test data', $ctrlCleanupOk);
         $ctrlRestored = firewall_load_options();
         $ctrlRestoredWl = firewall_admin_whitelist();
-        fwHttpCheck('live optional controls restored original firewall settings', is_array($ctrlRestored) && (int) ($ctrlRestored['ac_rl_on'] ?? -1) === (int) ($ctrlBaseOptions['ac_rl_on'] ?? -2) && (int) ($ctrlRestored['ac_geoip'] ?? -1) === (int) ($ctrlBaseOptions['ac_geoip'] ?? -2) && (int) ($ctrlRestored['ac_block_ip'] ?? -1) === (int) ($ctrlBaseOptions['ac_block_ip'] ?? -2) && (int) ($ctrlRestored['ac_allow_ip'] ?? -1) === (int) ($ctrlBaseOptions['ac_allow_ip'] ?? -2) && in_array('127.0.0.1', $ctrlRestoredWl, true) && in_array('::1', $ctrlRestoredWl, true));
+        $ctrlBaseWlSorted = $ctrlBaseWhitelist;
+        $ctrlRestoredWlSorted = $ctrlRestoredWl;
+        sort($ctrlBaseWlSorted);
+        sort($ctrlRestoredWlSorted);
+        fwHttpCheck('live optional controls restored original firewall settings', is_array($ctrlRestored) && (int) ($ctrlRestored['ac_rl_on'] ?? -1) === (int) ($ctrlBaseOptions['ac_rl_on'] ?? -2) && (int) ($ctrlRestored['ac_geoip'] ?? -1) === (int) ($ctrlBaseOptions['ac_geoip'] ?? -2) && (int) ($ctrlRestored['ac_block_ip'] ?? -1) === (int) ($ctrlBaseOptions['ac_block_ip'] ?? -2) && (int) ($ctrlRestored['ac_allow_ip'] ?? -1) === (int) ($ctrlBaseOptions['ac_allow_ip'] ?? -2) && $ctrlRestoredWlSorted === $ctrlBaseWlSorted);
         $ctrlHome = fwHttpRequest($base . '/');
         fwHttpCheck('live site firewall active after optional controls restore', $ctrlHome['code'] === 200 && stripos($ctrlHome['headers'], 'X-FM-CMS-Firewall: active') !== false, 'HTTP ' . $ctrlHome['code']);
     }

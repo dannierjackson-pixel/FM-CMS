@@ -20,8 +20,29 @@ $dataDir = $root . '/data';
 $configFile = $root . '/includes/config.php';
 $dbFile = $dataDir . '/cms.sqlite';
 
+/**
+ * True only when config and database exist and the database has the CMS tables
+ * and at least one admin user. A stale config or an empty database is not an install.
+ */
+function fmcms_install_complete(string $configFile, string $dbFile): bool {
+    if (!is_file($configFile) || !is_file($dbFile) || filesize($dbFile) === 0) {
+        return false;
+    }
+    try {
+        $pdo = new PDO('sqlite:' . $dbFile);
+        $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        $tables = $pdo->query("SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('users', 'settings')")->fetchAll(PDO::FETCH_COLUMN);
+        if (count(array_unique($tables)) < 2) {
+            return false;
+        }
+        return (int) $pdo->query('SELECT COUNT(*) FROM users')->fetchColumn() > 0;
+    } catch (Throwable $e) {
+        return false;
+    }
+}
+
 // Already installed? Block every request until the old install is removed by hand.
-if (file_exists($configFile) || file_exists($dbFile)) {
+if (fmcms_install_complete($configFile, $dbFile)) {
     http_response_code(403);
     die('<!DOCTYPE html><html><head><title>Already Installed</title></head><body style="font-family:sans-serif;padding:40px;">
         <h1>Family Market CMS is already installed</h1>
@@ -57,6 +78,10 @@ if ($step === 2 && $_SERVER['REQUEST_METHOD'] === 'POST') {
         $step = 1;
     } else {
         try {
+            // Remove an empty or partial database from an unfinished install.
+            if (is_file($dbFile)) {
+                @unlink($dbFile);
+            }
             // Create SQLite database & tables
             $pdo = new PDO('sqlite:' . $dbFile);
             $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);

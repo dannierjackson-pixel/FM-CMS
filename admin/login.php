@@ -5,7 +5,26 @@
  * All Rights Reserved.
  */
 
-require_once __DIR__ . '/../includes/config.php';
+// Send visitors to the installer when the site is not set up yet.
+$cmsConfigFile = __DIR__ . '/../includes/config.php';
+$cmsDbFile = __DIR__ . '/../data/cms.sqlite';
+$cmsInstalled = false;
+if (is_file($cmsConfigFile) && is_file($cmsDbFile) && filesize($cmsDbFile) > 0) {
+    try {
+        $checkDb = new PDO('sqlite:' . $cmsDbFile);
+        $checkDb->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        $tables = $checkDb->query("SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('users', 'settings')")->fetchAll(PDO::FETCH_COLUMN);
+        $cmsInstalled = count(array_unique($tables)) === 2;
+    } catch (Throwable $e) {
+        $cmsInstalled = false;
+    }
+}
+if (!$cmsInstalled) {
+    header('Location: ../install.php');
+    exit;
+}
+
+require_once $cmsConfigFile;
 require_once __DIR__ . '/../includes/auth.php';
 
 // Already logged in?
