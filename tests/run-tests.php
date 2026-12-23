@@ -16,6 +16,7 @@ require_once __DIR__ . '/support/firewall-loader-tests.php';
 require_once __DIR__ . '/support/firewall-core-tests.php';
 require_once __DIR__ . '/support/firewall-ad-tests.php';
 require_once __DIR__ . '/support/permanent-menu-tests.php';
+require_once __DIR__ . '/support/pwa-builder-tests.php';
 
 $passed = 0;
 $failed = 0;
@@ -417,6 +418,9 @@ check('installer allows install with stale config and empty database', stripos($
 
 // Permanent header menu and deletion lock checks (temporary copies and database)
 runPermanentMenuTests();
+
+// PWA Builder checks (temporary project copy and database)
+runPwaBuilderTests();
 
 // Firewall loader safety checks (temporary copies; live runtime files are not changed)
 runFirewallLoaderTests();

@@ -21,6 +21,10 @@
     Header always set Strict-Transport-Security "max-age=31536000" env=HTTPS
 </IfModule>
 
+<IfModule mod_mime.c>
+    AddType application/manifest+json .webmanifest
+</IfModule>
+
 RewriteEngine On
 
 # Protect sensitive folders

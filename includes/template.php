@@ -6,6 +6,8 @@
  * All Rights Reserved.
  */
 
+require_once __DIR__ . '/pwa.php';
+
 function render_header(string $pageTitle = '', array $meta = []): void {
     $siteName   = get_setting('site_name', 'My Website');
     $logoPath   = get_setting('logo_path', '');
@@ -23,6 +25,7 @@ function render_header(string $pageTitle = '', array $meta = []): void {
 
     // CSS variables for dynamic colors
     $cssVars = "--header-bg: {$headerBg}; --header-text: {$headerText}; --header-link: {$headerLink};";
+    $pwaManifest = cms_pwa_read_manifest();
     ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -53,6 +56,20 @@ function render_header(string $pageTitle = '', array $meta = []): void {
     <script src="<?= e(url('ad-system/ad-slot.js')) ?>" defer></script>
     <script src="<?= e(url('assets/js/video-overlay.js')) ?>" defer></script>
     <style>:root { <?= $cssVars ?> }</style>
+    <?php if ($pwaManifest !== null): ?>
+    <link rel="manifest" href="<?= e(url('manifest.webmanifest')) ?>">
+    <meta name="theme-color" content="<?= e((string) ($pwaManifest['theme_color'] ?? $headerBg)) ?>">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="<?= e((string) ($pwaManifest['short_name'] ?? $siteName)) ?>">
+    <?php foreach ([16, 32, 48, 192, 512] as $pwaSize): if (is_file(cms_pwa_icon_dir() . '/icon-' . $pwaSize . '.png')): ?>
+    <link rel="icon" type="image/png" sizes="<?= $pwaSize ?>x<?= $pwaSize ?>" href="<?= e(url('pwa-icons/icon-' . $pwaSize . '.png')) ?>">
+    <?php endif; endforeach; ?>
+    <?php foreach (cms_pwa_apple_icon_sizes() as $pwaSize): if (is_file(cms_pwa_icon_dir() . '/icon-' . $pwaSize . '.png')): ?>
+    <link rel="apple-touch-icon" sizes="<?= $pwaSize ?>x<?= $pwaSize ?>" href="<?= e(url('pwa-icons/icon-' . $pwaSize . '.png')) ?>">
+    <?php endif; endforeach; ?>
+    <?php endif; ?>
     <?php if ($logoPath): ?>
     <link rel="icon" href="<?= e($logoPath) ?>">
     <?php endif; ?>
@@ -99,6 +116,15 @@ document.querySelectorAll('nav a').forEach(a => {
     a.addEventListener('click', () => document.querySelector('nav').classList.remove('open'));
 });
 </script>
+<?php if (cms_pwa_read_manifest() !== null && is_file(cms_pwa_service_worker_path())): ?>
+<script>
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+        navigator.serviceWorker.register('<?= e(url('sw.js')) ?>').catch(function () {});
+    });
+}
+</script>
+<?php endif; ?>
 </body>
 </html>
 <?php
