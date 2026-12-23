@@ -37,7 +37,8 @@ function backup_ad_database_sql(): ?string {
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
         ]);
         $tables = $pdo->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN);
-        $sql = "-- FM CMS ad server database backup\n-- Created: " . date('c') . "\n\n";
+        $sql = "-- FM CMS ad server database backup\n-- Created: " . date('c') . "\n\n"
+            . "SET FOREIGN_KEY_CHECKS=0;\n\n";
         foreach ($tables as $table) {
             $quoted = '`' . str_replace('`', '``', $table) . '`';
             $create = $pdo->query('SHOW CREATE TABLE ' . $quoted)->fetch(PDO::FETCH_NUM);
@@ -53,6 +54,7 @@ function backup_ad_database_sql(): ?string {
             }
             $sql .= "\n";
         }
+        $sql .= "SET FOREIGN_KEY_CHECKS=1;\n";
         return $sql;
     } catch (Throwable $e) {
         return "-- Ad database backup failed: " . str_replace(["\r", "\n"], ' ', $e->getMessage()) . "\n";
