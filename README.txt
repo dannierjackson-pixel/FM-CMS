@@ -305,8 +305,10 @@ TESTING YOUR EMBED
 6. In WordPress, check the result after caching. View the page source and
    confirm that data-video-ad-src and the script URL are still present.
 
-The video overlay was tested in Edge with the page on http://localhost and
-the ad server on http://127.0.0.1. Four cases were tested:
+The browser checks were run in Edge with the page on http://localhost and
+the ad server on http://127.0.0.1.
+
+Four video overlay cases were tested:
 - No active video ad: the ad slot closed and the page video showed.
 - Active video ad with a real Skip click: the slot closed and the page video
   showed.
@@ -316,6 +318,16 @@ the ad server on http://127.0.0.1. Four cases were tested:
   (http://localhost), which is not the ad origin: the slot stayed open. A
   real Skip click from the ad origin then closed the slot and showed the page
   video.
+
+Image zone and ad-slot.js cases tested (27 checks passed):
+- Cross-site iframes for main, mobile, articles and sidebar loaded their
+  image ad from the ad origin. Each image loaded with the expected alt text,
+  and each ad linked to the click tracker.
+- A responsive iframe with ad-slot.js loaded main at 1000 px with a height of
+  170 px, switched to mobile at 500 px with a height of 165 px, and switched
+  back to main at 1000 px. The correct image loaded in each state.
+- An existing iframe with src zone=main switched to mobile at 500 px and
+  back to main at 1000 px. The correct image loaded in each state.
 
 TROUBLESHOOTING
 ---------------

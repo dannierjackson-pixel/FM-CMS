@@ -231,6 +231,76 @@ check(
 $closeMessageCount = substr_count($serveSource, "window.parent.postMessage({ type: 'fmads-video-ad-close' }, '*')");
 check('serve-ad sends the video close message for no-ad and overlay close', $closeMessageCount >= 2, 'count=' . $closeMessageCount);
 
+// ad-slot.js main/mobile zone switching guard
+$adSlotSource = (string) file_get_contents(__DIR__ . '/../ad-system/ad-slot.js');
+check(
+    'ad-slot.js finds fixed src and responsive data-ad-src iframes',
+    str_contains($adSlotSource, "var FRAME_SELECTOR = 'iframe[src*=\"serve-ad.php\"], iframe[data-ad-src*=\"serve-ad.php\"]';")
+        && str_contains($adSlotSource, "frame.getAttribute('data-ad-src') || frame.getAttribute('src') || ''")
+);
+check(
+    'ad-slot.js switches main and articles between desktop and mobile zones',
+    str_contains($adSlotSource, 'var RESPONSIVE_ZONES = { main: true, articles: true };')
+        && str_contains($adSlotSource, 'var DEFAULT_BREAKPOINT = 768;')
+        && str_contains($adSlotSource, "window.matchMedia('(max-width: ' + limit + 'px)')")
+        && str_contains($adSlotSource, "mobileZone = mobileZone || 'mobile';")
+        && str_contains($adSlotSource, "var zone = modeFor(frame) === 'mobile' ? mobileZone : desktopZone;")
+        && str_contains($adSlotSource, "if (!desktopZone || (!mobileZone && !RESPONSIVE_ZONES[desktopZone])) {")
+);
+check(
+    'ad-slot.js replaces only the zone query value and keeps other query values',
+    str_contains($adSlotSource, 'if (/([?&]zone=)[^&]*/.test(src)) {')
+        && str_contains($adSlotSource, "return src.replace(/([?&]zone=)[^&]*/, '\$1' + encoded);")
+        && str_contains($adSlotSource, "return src + (src.indexOf('?') === -1 ? '?' : '&') + 'zone=' + encoded;")
+);
+check(
+    'ad-slot.js sets the iframe src and desktop/mobile heights',
+    str_contains($adSlotSource, 'frame.src = target;')
+        && str_contains($adSlotSource, "if (frame.getAttribute('data-mobile-height') && zone === mobileZone)")
+        && str_contains($adSlotSource, "frame.style.height = mh + 'px';")
+        && str_contains($adSlotSource, "else if (frame.getAttribute('data-desktop-height') && zone === desktopZone)")
+        && str_contains($adSlotSource, "frame.style.height = dh + 'px';")
+);
+check(
+    'ad-slot.js refreshes on breakpoint and resize events',
+    str_contains($adSlotSource, "query.addEventListener('change', onResize)")
+        && str_contains($adSlotSource, "window.addEventListener('resize', onResize, { passive: true });")
+        && str_contains($adSlotSource, 'window.setInterval(update, 500);')
+);
+
+// Cross-site image zone markup guard
+$readmeSource = str_replace(["\r\n", "\r"], "\n", (string) file_get_contents(__DIR__ . '/../README.txt'));
+foreach (['main', 'mobile', 'articles', 'sidebar'] as $zone) {
+    $iframeNeedle = '<iframe src="https://example.com/fm-cms/ad-system/serve-ad.php?zone=' . $zone . "\"\n"
+        . "        title=\"Advertisement\" loading=\"lazy\" scrolling=\"no\"\n"
+        . "        style=\"border:0;width:";
+    check(
+        'README has absolute cross-site image zone iframe for ' . $zone,
+        str_contains($readmeSource, $iframeNeedle)
+    );
+}
+$responsiveNeedle = '<iframe data-ad-src="https://example.com/fm-cms/ad-system/serve-ad.php?zone=main"' . "\n"
+    . "        data-desktop-zone=\"main\"\n"
+    . "        data-mobile-zone=\"mobile\"\n"
+    . "        data-desktop-height=\"170\"\n"
+    . "        data-mobile-height=\"165\"\n"
+    . "        data-ad-breakpoint=\"768\"\n"
+    . "        title=\"Advertisement\" loading=\"lazy\" scrolling=\"no\"\n"
+    . "        style=\"border:0;width:100%;height:170px;\"></iframe>\n"
+    . '<script src="https://example.com/fm-cms/ad-system/ad-slot.js" defer></script>';
+check(
+    'README has responsive main/mobile iframe without src and loads ad-slot.js',
+    str_contains($readmeSource, $responsiveNeedle)
+);
+check(
+    'serve-ad image ads use safe click links and lazy image markup',
+    str_contains($serveSource, '<a href="<?= h($clickUrl) ?>"')
+        && str_contains($serveSource, 'target="_blank" rel="noopener noreferrer nofollow"')
+        && str_contains($serveSource, '<img src="<?= h($imageUrl) ?>"')
+        && str_contains($serveSource, 'alt="<?= h((string) $ad[\'alt_text\']) ?>"')
+        && str_contains($serveSource, 'loading="lazy">')
+);
+
 // Installer lock: a forced POST request must be blocked and keep the files
 $installRoot = rtrim(sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR . 'fmcms-install-lock-test-' . bin2hex(random_bytes(6));
 mkdir($installRoot . '/includes', 0777, true);
