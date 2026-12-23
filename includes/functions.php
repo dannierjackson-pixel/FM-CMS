@@ -249,11 +249,13 @@ function render_content(string $html): string {
         $html
     ) ?? $html;
 
-    $videoAdSlot = static function (): string {
+    $videoAdSlot = static function (string $tag = 'div'): string {
         $src = e(url('ad-system/serve-ad.php?zone=video&overlay=1'));
-        return '<div class="fmads-video-ad-slot" style="position:relative;width:100%;max-width:854px;aspect-ratio:16/9;margin:20px auto;background:#000;overflow:hidden;">'
+        // Inline use needs a span so it stays valid inside <p>; display:block keeps the box layout.
+        $display = $tag === 'span' ? 'display:block;' : '';
+        return '<' . $tag . ' class="fmads-video-ad-slot" style="' . $display . 'position:relative;width:100%;max-width:854px;aspect-ratio:16/9;margin:20px auto;background:#000;overflow:hidden;">'
             . '<iframe src="' . $src . '" title="Video advertisement" loading="lazy" allow="autoplay; fullscreen" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0;"></iframe>'
-            . '</div>';
+            . '</' . $tag . '>';
     };
 
     // A shortcode that fills its own paragraph becomes a block, so no <div> sits inside <p>.
@@ -265,10 +267,11 @@ function render_content(string $html): string {
         $html
     ) ?? $html;
 
+    // An inline shortcode inside text uses a span so the paragraph stays valid HTML.
     $html = preg_replace_callback(
         '/\[video-ad\]/i',
         static function () use ($videoAdSlot): string {
-            return $videoAdSlot();
+            return $videoAdSlot('span');
         },
         $html
     ) ?? $html;

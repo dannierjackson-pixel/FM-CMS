@@ -501,9 +501,12 @@ $videoAdInlineCode = 0;
 exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($videoAdWrapper) . ' ' . escapeshellarg('<p>Text [video-ad]</p>') . ' 2>&1', $videoAdInlineOut, $videoAdInlineCode);
 $videoAdInline = implode("\n", $videoAdInlineOut);
 check(
-    'video-ad inline shortcode outputs the slot inside its paragraph',
+    'video-ad inline shortcode outputs a valid span slot inside its paragraph',
     $videoAdInlineCode === 0
-        && str_contains($videoAdInline, 'Text <div class="fmads-video-ad-slot"')
+        && str_starts_with($videoAdInline, '<p>Text <span class="fmads-video-ad-slot" style="display:block;')
+        && str_ends_with($videoAdInline, '</span></p>')
+        && !str_contains($videoAdInline, '<p>Text <div')
+        && !str_contains($videoAdInline, '<div class="fmads-video-ad-slot"')
         && str_contains($videoAdInline, '/fm-cms/ad-system/serve-ad.php?zone=video&amp;overlay=1'),
     $videoAdInline
 );
