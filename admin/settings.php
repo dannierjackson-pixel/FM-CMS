@@ -156,6 +156,7 @@ require __DIR__ . '/admin-header.php';
     <div class="card">
         <h2>Affiliate / Ad Iframes (optional)</h2>
         <p class="help">Turn these on only if you want to insert ad or affiliate iframe codes that appear automatically on every page.</p>
+        <p class="help">The code boxes are pre-filled with the Main zone and Sidebar zone iframes. Edit the width and height values in each iframe style to fit your page.</p>
 
         <label>
             <input type="checkbox" name="ad_top_enabled" value="1" <?= get_setting('ad_top_enabled') === '1' ? 'checked' : '' ?>>

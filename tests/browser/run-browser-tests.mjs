@@ -1049,19 +1049,37 @@ async function main() {
                     const v = document.getElementById('fmads-video');
                     const skip = document.getElementById('fmads-skip');
                     if (!v || !skip) return null;
+                    try {
+                        // Hold the 3-second test video so it cannot end before the Skip click.
+                        if (!v.dataset.fmSkipHold) {
+                            v.dataset.fmSkipHold = '1';
+                            try {
+                                Object.defineProperty(v, 'play', {
+                                    value: () => Promise.resolve(),
+                                    configurable: true
+                                });
+                            } catch (e) {}
+                        }
+                        if (typeof v.pause === 'function') v.pause();
+                    } catch (e) {}
                     return {
                         skip: true,
                         error: v.error ? v.error.code : null,
                         readyState: v.readyState,
+                        paused: v.paused,
+                        ended: v.ended,
                         hasSource: !!v.querySelector('source')
                     };
                 })()`);
-                if (info && info.skip && info.hasSource) return info;
+                if (info && info.skip && info.hasSource && info.readyState >= 2 && info.paused && !info.ended) {
+                    return info;
+                }
             } catch (e) {}
             return null;
         }, 20000, 100);
         check('video skip: cross-site ad iframe loaded video and Skip button',
-            videoReady.skip && videoReady.hasSource, JSON.stringify(videoReady));
+            videoReady.skip && videoReady.hasSource && videoReady.paused && !videoReady.ended,
+            JSON.stringify(videoReady));
 
         await browser.eval(mainSession,
             `window.postMessage({ type: 'fmads-video-ad-close' }, '*'); true`);

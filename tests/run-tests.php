@@ -430,11 +430,93 @@ if (adTestKitCanConnect()) {
     echo "SKIP: ad endpoint tests (MySQL test database is not available)\n";
 }
 
+// Editor iframe handling: HTML Source <-> Visual Editor round-trip guards
+echo "\nEditor iframe checks\n";
+$editorSource = str_replace(["\r\n", "\r"], "\n", (string) file_get_contents(__DIR__ . '/../admin/edit-page.php'));
+check(
+    'editor iframe blot keeps every pasted attribute and size',
+    str_contains($editorSource, 'function iframeAttrs(node)')
+        && str_contains($editorSource, 'function applyIframeAttrs(node, value)')
+        && str_contains($editorSource, 'node.setAttribute(name, attrs[name]);')
+        && str_contains($editorSource, "return { src: node.getAttribute('src') || '', attrs: iframeAttrs(node) };")
+);
+check(
+    'editor video iframe blot replaces built-in video format and keeps allow settings',
+    str_contains($editorSource, 'class VideoIframeBlot extends IframeBlot')
+        && str_contains($editorSource, "static className = 'ql-video';")
+        && str_contains($editorSource, 'Quill.register(VideoIframeBlot, true);')
+        && str_contains($editorSource, 'Object.keys(attrs).forEach(function (name)')
+);
+check(
+    'editor Article Ad toolbar insert keeps article zone defaults only for new string inserts',
+    str_contains($editorSource, "if (typeof value === 'string') {")
+        && str_contains($editorSource, "node.setAttribute('zone', 'articles');")
+        && str_contains($editorSource, "node.setAttribute('title', 'Advertisement');")
+        && str_contains($editorSource, "node.setAttribute('loading', 'lazy');")
+);
+
+// Installer default ad iframe samples
+$installSource = str_replace(["\r\n", "\r"], "\n", (string) file_get_contents(__DIR__ . '/../install.php'));
+check(
+    'installer pre-fills the Main zone iframe in Top Ad Code',
+    str_contains($installSource, "?zone=main\"")
+        && str_contains($installSource, 'width:100%;height:170px;')
+        && str_contains($installSource, "'ad_top_code'         => \$defaultTopAdCode")
+);
+check(
+    'installer pre-fills the Sidebar zone iframe in Sidebar Ad Code',
+    str_contains($installSource, "?zone=sidebar\"")
+        && str_contains($installSource, 'width:300px;height:250px;max-width:100%;')
+        && str_contains($installSource, "'ad_sidebar_code'     => \$defaultSidebarAdCode")
+);
+
+// [video-ad] output checks (temp wrapper with no database use)
+$videoAdRoot = rtrim(sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR . 'fmcms-video-ad-test-' . bin2hex(random_bytes(6));
+mkdir($videoAdRoot, 0777, true);
+$videoAdWrapper = $videoAdRoot . '/render.php';
+file_put_contents(
+    $videoAdWrapper,
+    "<?php\n"
+    . "define('DB_PATH', " . var_export($videoAdRoot . '/cms.sqlite', true) . ");\n"
+    . "define('SITE_URL', 'https://example.com/fm-cms');\n"
+    . "define('CSRF_TOKEN_NAME', 'fmcms_csrf');\n"
+    . "require " . var_export(realpath(__DIR__ . '/../includes/functions.php'), true) . ";\n"
+    . "echo render_content(\$argv[1] ?? '');\n"
+);
+$videoAdBlockOut = [];
+$videoAdBlockCode = 0;
+exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($videoAdWrapper) . ' ' . escapeshellarg('<p>[video-ad]</p>') . ' 2>&1', $videoAdBlockOut, $videoAdBlockCode);
+$videoAdBlock = implode("\n", $videoAdBlockOut);
+check(
+    'video-ad block shortcode outputs a block slot with the video zone iframe',
+    $videoAdBlockCode === 0
+        && str_starts_with($videoAdBlock, '<div class="fmads-video-ad-slot"')
+        && !str_contains($videoAdBlock, '<p><div')
+        && str_contains($videoAdBlock, '/fm-cms/ad-system/serve-ad.php?zone=video&amp;overlay=1')
+        && str_contains($videoAdBlock, 'title="Video advertisement"'),
+    $videoAdBlock
+);
+$videoAdInlineOut = [];
+$videoAdInlineCode = 0;
+exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($videoAdWrapper) . ' ' . escapeshellarg('<p>Text [video-ad]</p>') . ' 2>&1', $videoAdInlineOut, $videoAdInlineCode);
+$videoAdInline = implode("\n", $videoAdInlineOut);
+check(
+    'video-ad inline shortcode outputs the slot inside its paragraph',
+    $videoAdInlineCode === 0
+        && str_contains($videoAdInline, 'Text <div class="fmads-video-ad-slot"')
+        && str_contains($videoAdInline, '/fm-cms/ad-system/serve-ad.php?zone=video&amp;overlay=1'),
+    $videoAdInline
+);
+@unlink($videoAdWrapper);
+@unlink($videoAdRoot . '/cms.sqlite');
+@rmdir($videoAdRoot);
+
 // Password reset input checks
 $memPdo = new PDO('sqlite::memory:');
 check('bad reset token rejected', adsPasswordResetLookup($memPdo, 'bad-token') === null);
 check('short reset password rejected', !adsConsumePasswordReset($memPdo, 1, 1, 'short'));
 // Optional live HTTP checks are separate: run php tests/firewall-http-tests.php
+// Optional editor iframe browser checks: node tests/browser/editor-iframe-tests.mjs
 
 echo "\nPassed: $passed, Failed: $failed\n";
 exit($failed === 0 ? 0 : 1);

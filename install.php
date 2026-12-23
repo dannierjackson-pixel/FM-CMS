@@ -164,6 +164,13 @@ if ($step === 2 && $_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt = $pdo->prepare('INSERT INTO users (username, password_hash) VALUES (?, ?)');
             $stmt->execute([$adminUser, $hash]);
 
+            // Sample zone iframe code. New installs show the user the format and
+            // let them edit the width and height values in the style attribute.
+            $basePath = rtrim((string) parse_url($siteUrl ?: '', PHP_URL_PATH), '/');
+            $adServeUrl = htmlspecialchars($basePath . '/ad-system/serve-ad.php', ENT_QUOTES, 'UTF-8');
+            $defaultTopAdCode = '<iframe src="' . $adServeUrl . '?zone=main" title="Advertisement" loading="lazy" scrolling="no" style="border:0;width:100%;height:170px;"></iframe>';
+            $defaultSidebarAdCode = '<iframe src="' . $adServeUrl . '?zone=sidebar" title="Advertisement" loading="lazy" scrolling="no" style="border:0;width:300px;height:250px;max-width:100%;"></iframe>';
+
             // Default settings
             $defaults = [
                 'site_name'           => $siteName,
@@ -176,9 +183,9 @@ if ($step === 2 && $_SERVER['REQUEST_METHOD'] === 'POST') {
                 'logo_path'           => '',
                 'sidebar_html'        => '<p>Welcome! Edit this sidebar content in the admin.</p>',
                 'ad_top_enabled'      => '0',
-                'ad_top_code'         => '',
+                'ad_top_code'         => $defaultTopAdCode,
                 'ad_sidebar_enabled'  => '0',
-                'ad_sidebar_code'     => '',
+                'ad_sidebar_code'     => $defaultSidebarAdCode,
                 'ad_sidebar_before'   => '',
                 'ad_sidebar_after'    => '',
                 'auto_add_pages'      => '1',
@@ -190,20 +197,23 @@ if ($step === 2 && $_SERVER['REQUEST_METHOD'] === 'POST') {
                 $ins->execute([$k, $v]);
             }
 
-            // Create a sample Home page
-            $pdo->exec("INSERT INTO content (title, slug, type, status, content, excerpt, meta_title, meta_description)
-                        VALUES (
-                            'Home',
-                            'home',
-                            'page',
-                            'published',
-                            '<p style=\"text-align:center;\">Welcome to your new website built with <strong>Family Market CMS</strong>.</p>
-                             <p style=\"text-align:center;\">Edit this page from the admin area and start adding your own content.</p>
-                             <p style=\"text-align:center;\"><a href=\"/admin/\" class=\"cta-button\">Go to Admin</a></p>',
-                            'Welcome to your new site.',
-                            'Home',
-                            'Welcome to your new website.'
-                        )");
+            // Create a sample Home page. The admin link keeps the site base path.
+            $adminUrl = $basePath . '/admin/';
+            $homeContent = '<p class="ql-align-center">Welcome to your new website built with <strong>Family Market CMS</strong>.</p>'
+                . '<p class="ql-align-center">Edit this page from the admin area and start adding your own content.</p>'
+                . '<p class="ql-align-center"><a class="cta-button" href="' . htmlspecialchars($adminUrl, ENT_QUOTES, 'UTF-8') . '">Go to Admin</a></p>';
+            $homeStmt = $pdo->prepare('INSERT INTO content (title, slug, type, status, content, excerpt, meta_title, meta_description)
+                        VALUES (?,?,?,?,?,?,?,?)');
+            $homeStmt->execute([
+                'Home',
+                'home',
+                'page',
+                'published',
+                $homeContent,
+                'Welcome to your new site.',
+                'Home',
+                'Welcome to your new website.'
+            ]);
 
             // Add Home to menu
             $pdo->exec("INSERT INTO menu_items (label, url, sort_order, is_visible, is_auto, content_id)

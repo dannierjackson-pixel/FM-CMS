@@ -346,6 +346,24 @@ Set PHP_BINARY, EDGE_PATH, FM_TEST_WEB_ROOT, FM_TEST_DB_HOST, FM_TEST_DB_USER,
 or FM_TEST_DB_PASS to override local defaults. The browser suite is optional
 because it needs a real browser and local web server.
 
+Optional editor iframe checks (local XAMPP Apache, installed site, PHP CLI,
+and Microsoft Edge):
+node tests/browser/editor-iframe-tests.mjs
+
+The editor test uses a temporary router file to open the real edit page as a
+test admin. It does not save content. It removes the router and Edge profile
+when done. It covers:
+- Article Ad toolbar insert and its round trip through HTML Source.
+- Pasted iframes keep every attribute and size through HTML Source and the
+  Visual Editor, including a sidebar ad iframe that must not become an
+  articles ad.
+- Video iframes keep class ql-video and allow settings.
+- Iframes without src are kept.
+- The [video-ad] shortcode survives the round trip.
+- Visual form submit keeps the iframe markup.
+
+Set FM_TEST_SITE_URL, PHP_BINARY, or EDGE_PATH to override local defaults.
+
 TROUBLESHOOTING
 ---------------
 - 400 Invalid zone: check the zone name in the URL. Use main, mobile,

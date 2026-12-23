@@ -231,30 +231,93 @@ require __DIR__ . '/admin-header.php';
 <script>
 const BlockEmbed = Quill.import('blots/block/embed');
 
+// Keep every attribute from an iframe that comes from HTML Source.
+function iframeAttrs(node) {
+  const attrs = {};
+  for (let i = 0; i < node.attributes.length; i++) {
+    attrs[node.attributes[i].name] = node.attributes[i].value;
+  }
+  return attrs;
+}
+
+function applyIframeAttrs(node, value) {
+  if (value && typeof value === 'object') {
+    const attrs = value.attrs && typeof value.attrs === 'object' ? value.attrs : {};
+    Object.keys(attrs).forEach(function (name) {
+      node.setAttribute(name, attrs[name]);
+    });
+    if (value.src && !node.getAttribute('src')) {
+      node.setAttribute('src', value.src);
+    }
+  }
+  return node;
+}
+
 class IframeBlot extends BlockEmbed {
   static blotName = 'iframe';
-  static tagName = 'iframe';
+  static tagName = 'IFRAME';
 
-  static create(src) {
+  static create(value) {
     const node = super.create();
-    node.setAttribute('src', src);
-    node.setAttribute('zone', 'articles');
-    node.setAttribute('title', 'Advertisement');
-    node.setAttribute('loading', 'lazy');
-    node.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-presentation');
-    node.setAttribute('allowfullscreen', '');
-    node.style.width = '100%';
-    node.style.height = '400px';
-    node.style.border = '0';
-    return node;
+    if (typeof value === 'string') {
+      // Toolbar "Article Ad" insert uses the articles zone defaults.
+      node.setAttribute('src', value);
+      node.setAttribute('zone', 'articles');
+      node.setAttribute('title', 'Advertisement');
+      node.setAttribute('loading', 'lazy');
+      node.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-presentation');
+      node.setAttribute('allowfullscreen', '');
+      node.style.width = '100%';
+      node.style.height = '400px';
+      node.style.border = '0';
+      return node;
+    }
+    return applyIframeAttrs(node, value);
   }
 
   static value(node) {
-    return node.getAttribute('src');
+    return { src: node.getAttribute('src') || '', attrs: iframeAttrs(node) };
   }
 }
 
 Quill.register(IframeBlot);
+
+// Replace the built-in video blot so ql-video iframes keep allow, size and all other attributes.
+class VideoIframeBlot extends IframeBlot {
+  static blotName = 'video';
+  static tagName = 'IFRAME';
+  static className = 'ql-video';
+
+  static create(value) {
+    const node = super.create();
+    if (typeof value === 'string') {
+      node.setAttribute('class', 'ql-video');
+      node.setAttribute('frameborder', '0');
+      node.setAttribute('allowfullscreen', 'true');
+      node.setAttribute('src', value);
+      return node;
+    }
+    return applyIframeAttrs(node, value);
+  }
+}
+
+Quill.register(VideoIframeBlot, true);
+
+// Keep the "cta-button" link style when HTML Source is switched to the Visual Editor.
+const LinkFormat = Quill.import('formats/link');
+class CtaButtonBlot extends LinkFormat {
+  static blotName = 'ctaButton';
+  static tagName = 'A';
+  static className = 'cta-button';
+
+  static create(value) {
+    const node = super.create(value);
+    node.classList.add('cta-button');
+    return node;
+  }
+}
+
+Quill.register(CtaButtonBlot, true);
 
 const BaseImage = Quill.import('formats/image');
 class AltImageBlot extends BaseImage {
