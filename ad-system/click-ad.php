@@ -43,7 +43,7 @@ if (!$ad) {
 
 $destination = (string) $ad['destination_url'];
 
-if (!isValidHttpUrl($destination)) {
+if (adsDestinationUrlError($destination) !== null) {
     http_response_code(400);
     exit('Invalid destination.');
 }

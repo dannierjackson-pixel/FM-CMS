@@ -301,6 +301,57 @@ check(
         && str_contains($serveSource, 'loading="lazy">')
 );
 
+// Click redirect destination safety guard (runs a temp copy with a small DB stub)
+$clickAdSource = (string) file_get_contents(__DIR__ . '/../ad-system/click-ad.php');
+$clickRoot = rtrim(sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR . 'fmcms-click-ad-test-' . bin2hex(random_bytes(6));
+mkdir($clickRoot, 0777, true);
+file_put_contents(
+    $clickRoot . '/click-ad.php',
+    str_replace("filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT)", '123', $clickAdSource)
+);
+file_put_contents(
+    $clickRoot . '/db.php',
+    "<?php\n"
+    . "\$pdo = new PDO('sqlite::memory:');\n"
+    . "\$pdo->exec(\"CREATE TABLE users (id INTEGER PRIMARY KEY, status TEXT)\");\n"
+    . "\$pdo->exec(\"CREATE TABLE ads (id INTEGER PRIMARY KEY, destination_url TEXT, owner_user_id INTEGER, ad_type TEXT, daily_budget_cents INTEGER, total_budget_cents INTEGER, status TEXT, expires_at TEXT)\");\n"
+    . "\$pdo->exec(\"CREATE TABLE ad_daily_stats (ad_id INTEGER, stat_date TEXT, spend_cents INTEGER DEFAULT 0)\");\n"
+    . "\$pdo->exec(\"INSERT INTO users (id, status) VALUES (1, 'active')\");\n"
+    . "\$pdo->exec(\"INSERT INTO ads (id, destination_url, owner_user_id, ad_type, daily_budget_cents, total_budget_cents, status, expires_at) VALUES (123, 'http://127.0.0.1/private-admin', 1, 'image', 0, 0, 'active', NULL)\");\n"
+);
+file_put_contents(
+    $clickRoot . '/lib.php',
+    "<?php\n"
+    . "function isValidHttpUrl(string \$url, int \$maxLen = 2048): bool { return true; }\n"
+    . "function adsDestinationUrlError(string \$url): ?string { return str_starts_with(\$url, 'http://127.') ? 'Use a public website address, not a local or private network address.' : null; }\n"
+    . "function adsIsBot(): bool { return true; }\n"
+    . "function adsVisitorClickAllowed(): bool { return false; }\n"
+    . "function adsRecordAdEvent(PDO \$pdo, int \$adId, string \$event): void {}\n"
+    . "function adsPricing(PDO \$pdo): array { return []; }\n"
+    . "function adsAdRates(array \$pricing, string \$adType): array { return ['cpc_cents' => 0]; }\n"
+    . "function adsChargeAdWallet(PDO \$pdo, int \$userId, int \$adId, int \$cents, string \$note): void {}\n"
+);
+$clickWrapper = $clickRoot . '/run-click.php';
+file_put_contents(
+    $clickWrapper,
+    "<?php\n"
+    . "register_shutdown_function(static function (): void {\n"
+    . "    \$code = http_response_code();\n"
+    . "    fwrite(STDOUT, \"\\nHTTP_CODE=\" . (\$code === false ? 'none' : (string) \$code) . \"\\n\");\n"
+    . "});\n"
+    . "require __DIR__ . '/click-ad.php';\n"
+);
+$clickOut = [];
+$clickCode = 0;
+exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($clickWrapper) . ' 2>&1', $clickOut, $clickCode);
+$clickText = implode("\n", $clickOut);
+check('click-ad rejects unsafe destination with full URL safety check', str_contains($clickText, 'Invalid destination.') && str_contains($clickText, 'HTTP_CODE=400'), trim($clickText));
+@unlink($clickWrapper);
+@unlink($clickRoot . '/click-ad.php');
+@unlink($clickRoot . '/db.php');
+@unlink($clickRoot . '/lib.php');
+@rmdir($clickRoot);
+
 // Installer lock: a forced POST request must be blocked and keep the files
 $installRoot = rtrim(sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR . 'fmcms-install-lock-test-' . bin2hex(random_bytes(6));
 mkdir($installRoot . '/includes', 0777, true);
