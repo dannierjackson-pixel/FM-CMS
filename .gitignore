@@ -14,6 +14,20 @@
 
 # Runtime data
 /data/login_attempts.json
+/data/firewall-bypass.key
+
+# Local firewall configuration and logs
+/firewall/conf/options.php
+/firewall/conf/rules.php
+/firewall/conf/admin-whitelist.php
+# Runtime firewall loader files (generated per host)
+/.fm-cms-firewall-loader.php
+/.user.ini
+/firewall/nfwlog/*
+!/firewall/nfwlog/.htaccess
+!/firewall/nfwlog/index.html
+!/firewall/nfwlog/cache/.htaccess
+!/firewall/nfwlog/cache/index.html
 
 # Local ad server secrets
 /ad-system/ads-config.local.php

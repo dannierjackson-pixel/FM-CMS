@@ -1,3 +1,16 @@
+# BEGIN FM CMS Firewall
+<IfModule php_module>
+    <If "(%{SERVER_SOFTWARE} =~ /Win/) && -f '%{DOCUMENT_ROOT}/.fm-cms-firewall-loader.php'">
+        php_value include_path ".;..;../..;../../..;../../../..;../../../../..;../../../../../..;../../../../../../.."
+        php_value auto_prepend_file ".fm-cms-firewall-loader.php"
+    </If>
+    <If "(%{SERVER_SOFTWARE} !~ /Win/) && -f '%{DOCUMENT_ROOT}/.fm-cms-firewall-loader.php'">
+        php_value include_path ".:..:../..:../../..:../../../..:../../../../..:../../../../../..:../../../../../../.."
+        php_value auto_prepend_file ".fm-cms-firewall-loader.php"
+    </If>
+</IfModule>
+# END FM CMS Firewall
+
 # Family Market CMS
 # Developer Dannie R Jackson Copyright 2026
 # All Rights Reserved.

@@ -1,0 +1,4157 @@
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: NinjaFirewall pot\n"
+"POT-Creation-Date: 2021-01-25 18:28+0700\n"
+"PO-Revision-Date: 2018-04-04 14:56+0700\n"
+"Last-Translator: NinTechNet <contact@nintechnet.com>\n"
+"Language-Team: \n"
+"Language: en_US\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: Poedit 2.4.2\n"
+"X-Poedit-Basepath: ..\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+"X-Poedit-SourceCharset: UTF-8\n"
+"X-Poedit-KeywordsList: __;_e;_n:1,2;_x:1,2c;_ex:1,2c;esc_attr_e\n"
+"X-Poedit-SearchPath-0: .\n"
+"X-Poedit-SearchPathExcluded-0: /locale\n"
+
+#: index.php:281
+msgid "The admin log is empty."
+msgstr ""
+
+#: index.php:294 lib/summary_stats.php:80
+#, php-format
+msgid "Unable to open logfile: %s"
+msgstr ""
+
+#: index.php:330 lib/summary_overview.php:25
+msgid "Summary > Overview"
+msgstr ""
+
+#: index.php:331 lib/summary_stats.php:37
+msgid "Summary > Statistics"
+msgstr ""
+
+#: index.php:333 lib/account_options.php:32
+msgid "Account > Options"
+msgstr ""
+
+#: index.php:334 lib/account_license.php:32
+msgid "Account > License"
+msgstr ""
+
+#: index.php:335 lib/account_updates.php:34
+msgid "Account > Updates"
+msgstr ""
+
+#: index.php:337 lib/firewall_options.php:25
+msgid "Firewall > Options"
+msgstr ""
+
+#: index.php:338 lib/firewall_policies.php:47
+msgid "Firewall > Policies"
+msgstr ""
+
+#: index.php:339 lib/firewall_access_control.php:96
+msgid "Firewall > Access Control"
+msgstr ""
+
+#: index.php:340 lib/firewall_rules_editor.php:24
+msgid "Firewall > Rules Editor"
+msgstr ""
+
+#: index.php:342 lib/firewall_fileguard.php:25
+msgid "Monitoring > File Guard"
+msgstr ""
+
+#: index.php:343 lib/firewall_filecheck.php:94
+msgid "Monitoring > File Check"
+msgstr ""
+
+#: index.php:344 lib/firewall_webfilter.php:25
+msgid "Monitoring > Web Filter"
+msgstr ""
+
+#: index.php:346 lib/firewall_log.php:139
+msgid "Logs > Firewall Log"
+msgstr ""
+
+#: index.php:347 lib/firewall_livelog.php:25
+msgid "Logs > Live Log"
+msgstr ""
+
+#: index.php:348 lib/firewall_centlog.php:25
+msgid "Logs > Centralized Logging"
+msgstr ""
+
+#: index.php:428 index.php:525
+msgid "Summary"
+msgstr ""
+
+#: index.php:430 index.php:528
+msgid "Overview"
+msgstr ""
+
+#: index.php:431 index.php:529
+msgid "Statistics"
+msgstr ""
+
+#: index.php:436 index.php:538
+msgid "Account"
+msgstr ""
+
+#: index.php:438 index.php:447 index.php:541 index.php:554
+#: lib/firewall_livelog.php:154 lib/firewall_log.php:327 lib/help.php:399
+msgid "Options"
+msgstr ""
+
+#: index.php:439 index.php:542 install.php:503
+msgid "License"
+msgstr ""
+
+#: index.php:440 index.php:543
+msgid "Updates"
+msgstr ""
+
+#: index.php:445 index.php:551 lib/summary_overview.php:55
+#: lib/summary_overview.php:66
+msgid "Firewall"
+msgstr ""
+
+#: index.php:448 index.php:555
+msgid "Policies"
+msgstr ""
+
+#: index.php:449 index.php:556
+msgid "Access Control"
+msgstr ""
+
+#: index.php:450 index.php:557
+msgid "Rules Editor"
+msgstr ""
+
+#: index.php:455 index.php:564
+msgid "Monitoring"
+msgstr ""
+
+#: index.php:457 index.php:567 lib/help.php:231
+msgid "File Guard"
+msgstr ""
+
+#: index.php:458 index.php:568
+msgid "File Check"
+msgstr ""
+
+#: index.php:459 index.php:569 lib/help.php:237
+msgid "Web Filter"
+msgstr ""
+
+#: index.php:464 index.php:577
+msgid "Logs"
+msgstr ""
+
+#: index.php:466 index.php:580 lib/summary_overview.php:258
+msgid "Firewall Log"
+msgstr ""
+
+#: index.php:467 index.php:581
+msgid "Live Log"
+msgstr ""
+
+#: index.php:468 index.php:582 lib/firewall_log.php:185
+#: lib/firewall_log.php:391 lib/help.php:426 lib/summary_overview.php:221
+msgid "Centralized Logging"
+msgstr ""
+
+#: index.php:472
+msgid "Help"
+msgstr ""
+
+#: index.php:474
+msgid "Logout"
+msgstr ""
+
+#: index.php:496 install.php:1294 lib/summary_overview.php:481
+#: lib/summary_overview.php:504
+msgid "Close"
+msgstr ""
+
+#: index.php:589 lib/account_updates.php:25
+msgid "Updates info:"
+msgstr ""
+
+#: index.php:595
+msgid "GDPR Compliance"
+msgstr ""
+
+#: index.php:605 install.php:1423
+#, php-format
+msgid "security rules: %s"
+msgstr ""
+
+#: install.php:58
+#, php-format
+msgid ""
+"You already have a %s file. If you want to re-install NinjaFirewall, delete "
+"it first."
+msgstr ""
+
+#: install.php:67
+#, php-format
+msgid "Missing %s file. Please re-install NinjaFirewall."
+msgstr ""
+
+#: install.php:180 lib/account_options.php:127
+msgid ""
+"The PHP Gettext extension is missing on your server. Please install it if "
+"you want to change languages."
+msgstr ""
+
+#: install.php:198
+#, php-format
+msgid "Welcome to NinjaFirewall %s installation!"
+msgstr ""
+
+#: install.php:202 lib/account_options.php:76 lib/help.php:47
+msgid "Regional Settings"
+msgstr ""
+
+#: install.php:205 lib/account_options.php:132
+msgid "Select a display language"
+msgstr ""
+
+#: install.php:226 lib/account_options.php:79
+msgid "Display dates and times using the following timezone"
+msgstr ""
+
+#: install.php:243 install.php:435 install.php:478 install.php:512
+#: install.php:638 install.php:955 install.php:1308
+msgid "Next"
+msgstr ""
+
+#: install.php:256
+msgid ""
+"Missing PHP session. Please make sure that your browser accepts cookies from "
+"this domain. Aborting installation"
+msgstr ""
+
+#: install.php:264
+msgid "System requirements"
+msgstr ""
+
+#: install.php:267
+msgid "PHP version"
+msgstr ""
+
+#: install.php:275
+#, php-format
+msgid ""
+"NinjaFirewall requires PHP v5.3 or greater, but your current version is %s."
+msgstr ""
+
+#: install.php:291
+msgid "Operating system"
+msgstr ""
+
+#: install.php:297
+msgid "NinjaFirewall is not compatible with Microsoft Windows."
+msgstr ""
+
+#: install.php:317
+msgid ""
+"You have \"safe_mode\" enabled, please disable it. This feature has been "
+"DEPRECATED as of PHP 5.3 and REMOVED as of PHP 5.4."
+msgstr ""
+
+#: install.php:324 lib/firewall_access_control.php:320
+#: lib/firewall_access_control.php:674 lib/firewall_centlog.php:80
+#: lib/firewall_fileguard.php:71 lib/firewall_livelog.php:105
+#: lib/firewall_log.php:333 lib/firewall_options.php:56
+#: lib/firewall_webfilter.php:65
+msgid "Disabled"
+msgstr ""
+
+#: install.php:339
+#, php-format
+msgid ""
+"\"auto_prepend_file\" is already in use: %s<br />Because NinjaFirewall needs "
+"to use this directive, it will override it."
+msgstr ""
+
+#: install.php:346
+msgid "Unused"
+msgstr ""
+
+#: install.php:359
+msgid ""
+"Your PHP configuration does not have \"cURL\" support. Please install it."
+msgstr ""
+
+#: install.php:366 install.php:385
+msgid "Installed"
+msgstr ""
+
+#: install.php:379
+msgid ""
+"Your PHP configuration does not have the \"ZipArchive\" class. You can still "
+"install NinjaFirewall, but you will not be able to use one-click updates."
+msgstr ""
+
+#: install.php:392
+msgid "Configuration folder"
+msgstr ""
+
+#: install.php:398 install.php:418
+#, php-format
+msgid "The %s folder is not writable. Please change its permissions."
+msgstr ""
+
+#: install.php:405 install.php:425
+#, php-format
+msgid "The %s folder is writable"
+msgstr ""
+
+#: install.php:412
+msgid "Log folder"
+msgstr ""
+
+#: install.php:440
+msgid ""
+"NinjaFirewall installation cannot proceed. Please change your system "
+"settings to match the  requirements."
+msgstr ""
+
+#: install.php:461 install.php:494
+#, php-format
+msgid ""
+"Cannot find the %s file. Make sure your version of NinjaFirewall is not "
+"corrupted, or download it again from nintechnet.com website. Installation "
+"aborted."
+msgstr ""
+
+#: install.php:469
+msgid "Release Notes"
+msgstr ""
+
+#: install.php:547
+msgid "Please enter the administrator name."
+msgstr ""
+
+#: install.php:552 install.php:663
+msgid ""
+"The administrator name can only contain from 6 to 20 alpha-numeric "
+"characters and underscore (_)."
+msgstr ""
+
+#: install.php:557
+msgid "Please enter the administrator password."
+msgstr ""
+
+#: install.php:562 install.php:670
+msgid "The administrator password must contain at least 8 characters."
+msgstr ""
+
+#: install.php:567
+msgid "Please retype the administrator password."
+msgstr ""
+
+#: install.php:572
+msgid "The administrator password must be the same in both fields."
+msgstr ""
+
+#: install.php:577 install.php:687
+msgid "Please enter a valid administrator email address."
+msgstr ""
+
+#: install.php:582 install.php:698
+msgid "Please enter your NinjaFirewall Pro+ license key."
+msgstr ""
+
+#: install.php:597 lib/firewall_access_control.php:148 lib/help.php:242
+#: lib/summary_overview.php:419 lib/summary_overview.php:427
+msgid "Administrator"
+msgstr ""
+
+#: install.php:600
+msgid "Administrator name (6 to 20 characters)"
+msgstr ""
+
+#: install.php:607
+msgid "Administrator password (at least 8 characters)"
+msgstr ""
+
+#: install.php:614
+msgid "Retype administrator password"
+msgstr ""
+
+#: install.php:621
+msgid "Administrator email"
+msgstr ""
+
+#: install.php:629
+msgid "Enter your NinjaFirewall Pro+ license key"
+msgstr ""
+
+#: install.php:716
+msgid "Unable to connect to NinjaFirewall server to check the license."
+msgstr ""
+
+#: install.php:718
+msgid "Unable to connect to NinjaFirewall server: HTTP error."
+msgstr ""
+
+#: install.php:720
+msgid ""
+"Unable to connect to NinjaFirewall server: no response or empty response."
+msgstr ""
+
+#: install.php:722
+msgid "Unable to connect to NinjaFirewall server: unexpected response."
+msgstr ""
+
+#: install.php:731 lib/account_updates.php:444
+#, php-format
+msgid "Your license is not valid (#%s)."
+msgstr ""
+
+#: install.php:733
+msgid "Unable to connect to NinjaFirewall server: unknown error."
+msgstr ""
+
+#: install.php:798 install.php:804 install.php:813 install.php:821
+#: install.php:824 install.php:828 install.php:924 install.php:929
+#: install.php:934
+msgid " (recommended)"
+msgstr ""
+
+#: install.php:845 install.php:972
+msgid "Please enter the directory to be protected by NinjaFirewall."
+msgstr ""
+
+#: install.php:858
+msgid "Please select the PHP initialization file supported by your server."
+msgstr ""
+
+#: install.php:883
+msgid "Integration"
+msgstr ""
+
+#: install.php:887
+#, php-format
+msgid ""
+"Enter the directory to be protected by NinjaFirewall. By default, it is "
+"<code>%s</code>"
+msgstr ""
+
+#: install.php:895 install.php:1000
+msgid "Select your HTTP server and PHP SAPI"
+msgstr ""
+
+#: install.php:902
+msgid "CGI or PHP-FPM"
+msgstr ""
+
+#: install.php:904 install.php:905
+msgid "Other webserver"
+msgstr ""
+
+#: install.php:908
+msgid "Click to view your server PHP configuration"
+msgstr ""
+
+#: install.php:908
+msgid "View PHPINFO"
+msgstr ""
+
+#: install.php:916 install.php:1128
+msgid "Please check our blog if you want to install NinjaFirewall on HHVM."
+msgstr ""
+
+#: install.php:945 install.php:1007
+msgid "Select the PHP initialization file supported by your server"
+msgstr ""
+
+#: install.php:948
+msgid "Used by most shared hosting accounts"
+msgstr ""
+
+#: install.php:949
+msgid ""
+"Used by most dedicated/VPS servers, as well as shared hosting accounts that "
+"do not support php.ini"
+msgstr ""
+
+#: install.php:949
+msgid "more info"
+msgstr ""
+
+#: install.php:950
+msgid "A few shared hosting accounts. Seldom used"
+msgstr ""
+
+#: install.php:1029 install.php:1033
+#, php-format
+msgid "Error #%s"
+msgstr ""
+
+#: install.php:1050
+msgid "Activation"
+msgstr ""
+
+#: install.php:1060 install.php:1164
+#, php-format
+msgid ""
+"In order to protect your site, NinjaFirewall needs some specific directives "
+"to be added to your <code>%s</code> file."
+msgstr ""
+
+#: install.php:1063 install.php:1089 install.php:1110 install.php:1143
+#: install.php:1168
+#, php-format
+msgid ""
+"Please add the following <font color=\"red\">red lines</font> of code to "
+"your <code>%s</code> file. All other lines, if any, are the actual content "
+"of the file and should not be changed:"
+msgstr ""
+
+#: install.php:1068 install.php:1094 install.php:1115 install.php:1148
+#: install.php:1173
+#, php-format
+msgid ""
+"Please create a <code>%s</code> file, and add the following lines of code to "
+"it:"
+msgstr ""
+
+#: install.php:1085 install.php:1140
+#, php-format
+msgid ""
+"In order to protect your site, NinjaFirewall needs some specific directives "
+"to be added to your <code>%s</code> and <code>%s</code> files."
+msgstr ""
+
+#: install.php:1128
+msgid ""
+"Add the following code to your <code>/etc/hhvm/php.ini</code> file, and "
+"restart HHVM afterwards:"
+msgstr ""
+
+#: install.php:1185
+msgid ""
+"After making those changes, please click on the button below to test "
+"NinjaFirewall."
+msgstr ""
+
+#: install.php:1190
+msgid "Test NinjaFirewall"
+msgstr ""
+
+#: install.php:1218 install.php:1390
+msgid "NinjaFirewall: Installation"
+msgstr ""
+
+#: install.php:1238
+msgid "Failed!"
+msgstr ""
+
+#: install.php:1239
+msgid "The firewall is not loaded."
+msgstr ""
+
+#: install.php:1241
+msgid "Suggestions:"
+msgstr ""
+
+#: install.php:1247
+msgid ""
+"You selected <code>Apache + PHP5 module</code> as your HTTP server and PHP "
+"SAPI. Maybe your HTTP server is <code>Apache + CGI/FastCGI</code>?"
+msgstr ""
+
+#: install.php:1247 install.php:1259
+msgid "You can go back and try to select another HTTP server type"
+msgstr ""
+
+#: install.php:1253
+msgid ""
+"You have selected <code>.user.ini</code> as your PHP initialization file. "
+"Unlike <code>php.ini</code>, <code>.user.ini</code> files are not reloaded "
+"immediately by PHP, but every 5 minutes. If this is your own server, restart "
+"Apache (or PHP-FPM if you are running nginx) to force PHP to reload it, "
+"otherwise please wait a few minutes and then, click the button below to run "
+"the firewall test again."
+msgstr ""
+
+#: install.php:1259
+msgid ""
+"You selected <code>Apache + CGI/FastCGI</code> as your HTTP server &amp; PHP "
+"SAPI. Maybe your HTTP server is <code>Apache + PHP5 module</code>?"
+msgstr ""
+
+#: install.php:1263
+msgid "You may have selected the wrong PHP initialization file."
+msgstr ""
+
+#: install.php:1263
+msgid "You can go back and try to select another INI file"
+msgstr ""
+
+#: install.php:1270
+msgid "Need help? Check our blog:"
+msgstr ""
+
+#: install.php:1274
+msgid "Test again"
+msgstr ""
+
+#: install.php:1286
+msgid "Error!"
+msgstr ""
+
+#: install.php:1287
+msgid "NinjaFirewall is loaded but returned the following error:"
+msgstr ""
+
+#: install.php:1289
+msgid "You may need to restart the installer to fix that error."
+msgstr ""
+
+#: install.php:1300
+msgid "It works!"
+msgstr ""
+
+#: install.php:1301
+msgid "Congratulations, NinjaFirewall is up and running."
+msgstr ""
+
+#: install.php:1302
+msgid "Click the button below to be redirected to the administration console."
+msgstr ""
+
+#: install.php:1313
+msgid "Quick Start, FAQ & Troubleshooting Guide"
+msgstr ""
+
+#: install.php:1315
+msgid "Hi,"
+msgstr ""
+
+#: install.php:1317
+msgid ""
+"This is NinjaFirewall's installer. Below are some helpful info and links you "
+"may consider reading before using NinjaFirewall."
+msgstr ""
+
+#: install.php:1320
+msgid "FAQ & Troubleshooting:"
+msgstr ""
+
+#: install.php:1323
+msgid "NinjaFirewall (Pro/Pro+ Edition) troubleshooter script:"
+msgstr ""
+
+#: install.php:1325
+msgid "-Rename this file to \"pro-check.php\"."
+msgstr ""
+
+#: install.php:1326
+msgid "-Upload it into yourwebsite root folder."
+msgstr ""
+
+#: install.php:1327
+msgid "-Goto http://YOUR WEBSITE/pro-check.php."
+msgstr ""
+
+#: install.php:1328
+msgid "-Delete it afterwards."
+msgstr ""
+
+#: install.php:1330
+msgid "Must Read:"
+msgstr ""
+
+#: install.php:1332
+msgid "-An introduction to NinjaFirewall filtering engine:"
+msgstr ""
+
+#: install.php:1335
+msgid "-Testing NinjaFirewall without blocking your visitors:"
+msgstr ""
+
+#: install.php:1338
+msgid "-Add your own code to the firewall: the \".htninja\" file:"
+msgstr ""
+
+#: install.php:1341
+msgid "-Upgrading to PHP 7 with NinjaFirewall installed:"
+msgstr ""
+
+#: install.php:1344
+msgid "-Securing a Joomla! installation with NinjaFirewall:"
+msgstr ""
+
+#: install.php:1347
+msgid "-Test your website security with our online scanner:"
+msgstr ""
+
+#: install.php:1350
+msgid "Help & Support Links:"
+msgstr ""
+
+#: install.php:1352
+msgid ""
+"-Each page of NinjaFirewall includes a contextual help: click on the \"Help"
+"\" menu tab located in the upper right corner of the corresponding page."
+msgstr ""
+
+#: install.php:1353
+msgid "-Updates info are available via Twitter:"
+msgstr ""
+
+#: install.php:1355
+msgid "-Help Desk (Premium users only):"
+msgstr ""
+
+#: lib/account_license.php:44 lib/account_license.php:192
+msgid "You do not have any license."
+msgstr ""
+
+#: lib/account_license.php:65
+msgid "You have a valid license."
+msgstr ""
+
+#: lib/account_license.php:69 lib/account_license.php:115
+msgid "Your license is not valid."
+msgstr ""
+
+#: lib/account_license.php:74 lib/account_license.php:118
+msgid ""
+"An unknown error occured while connecting to NinjaFirewall servers. Please "
+"try again in a few minutes."
+msgstr ""
+
+#: lib/account_license.php:83 lib/account_license.php:223 lib/i18n_js.php:26
+msgid "Enter your new license and click on the save button"
+msgstr ""
+
+#: lib/account_license.php:89
+msgid "This is already your current license."
+msgstr ""
+
+#: lib/account_license.php:112
+msgid "Your new license has been accepted and saved."
+msgstr ""
+
+#: lib/account_license.php:148 lib/help.php:63
+msgid "Current License"
+msgstr ""
+
+#: lib/account_license.php:156
+msgid "Expiration date"
+msgstr ""
+
+#: lib/account_license.php:162
+#, php-format
+msgid ""
+"Unknown expiration date. Use the \"%s\" button to attempt to fix this error."
+msgstr ""
+
+#: lib/account_license.php:163 lib/account_license.php:205
+msgid "Check License Validity"
+msgstr ""
+
+#: lib/account_license.php:169 lib/summary_overview.php:137
+msgid "Your license will expire soon."
+msgstr ""
+
+#: lib/account_license.php:173 lib/summary_overview.php:123
+msgid "Your license has expired."
+msgstr ""
+
+#: lib/account_license.php:187
+msgid "License Number"
+msgstr ""
+
+#: lib/account_license.php:218
+msgid "License renewal"
+msgstr ""
+
+#: lib/account_license.php:225
+msgid "Click here to get a license"
+msgstr ""
+
+#: lib/account_license.php:227
+msgid "Save New License"
+msgstr ""
+
+#: lib/account_license.php:252 lib/account_updates.php:292
+#: lib/account_updates.php:384
+msgid "Connections to NinjaFirewall server have been disabled by the user."
+msgstr ""
+
+#: lib/account_license.php:280
+#, php-format
+msgid "Unable to connect to NinjaFirewall server (%s)."
+msgstr ""
+
+#: lib/account_license.php:293
+#, php-format
+msgid "The server returned the following HTTP code: %s %s"
+msgstr ""
+
+#: lib/account_license.php:301 lib/account_updates.php:461
+msgid "The remote server did not return any data."
+msgstr ""
+
+#: lib/account_license.php:308 lib/account_updates.php:468
+msgid "The remote server did not return the expected data."
+msgstr ""
+
+#: lib/account_options.php:39 lib/firewall_access_control.php:105
+#: lib/firewall_centlog.php:33 lib/firewall_fileguard.php:46
+#: lib/firewall_livelog.php:65 lib/firewall_log.php:65 lib/firewall_log.php:81
+#: lib/firewall_options.php:38 lib/firewall_policies.php:67
+#: lib/firewall_webfilter.php:37
+msgid "Your changes were saved."
+msgstr ""
+
+#: lib/account_options.php:44 lib/help.php:41
+msgid "Login password"
+msgstr ""
+
+#: lib/account_options.php:47
+msgid "Password length must be at least 8 characters"
+msgstr ""
+
+#: lib/account_options.php:50
+msgid "Old password"
+msgstr ""
+
+#: lib/account_options.php:51
+msgid "New password"
+msgstr ""
+
+#: lib/account_options.php:52
+msgid "Verify new password"
+msgstr ""
+
+#: lib/account_options.php:59 lib/help.php:44
+msgid "Contact"
+msgstr ""
+
+#: lib/account_options.php:62
+msgid ""
+"Enter your email address where NinjaFirewall will send you alerts and "
+"notifications"
+msgstr ""
+
+#: lib/account_options.php:64
+msgid "Email address"
+msgstr ""
+
+#: lib/account_options.php:112
+msgid "from"
+msgstr ""
+
+#: lib/account_options.php:149
+#, php-format
+msgid ""
+"If you want to add your own language file, <a href=\"%s\">consult this "
+"article</a>."
+msgstr ""
+
+#: lib/account_options.php:160 lib/help.php:50
+msgid "Appearance"
+msgstr ""
+
+#: lib/account_options.php:163
+msgid "Loaded style sheets"
+msgstr ""
+
+#: lib/account_options.php:168
+#, php-format
+msgid "user style sheet (%s)"
+msgstr ""
+
+#: lib/account_options.php:172
+#, php-format
+msgid ""
+"If you want to customize NinjaFirewall UI and load your own style sheet, <a "
+"href=\"%s\">consult this article</a>."
+msgstr ""
+
+#: lib/account_options.php:193
+msgid "Fonts"
+msgstr ""
+
+#: lib/account_options.php:196
+msgid "Default fonts"
+msgstr ""
+
+#: lib/account_options.php:198
+msgid ""
+"Multiple values must be comma separated (e.g. <code>\"Open Sans\",Verdana,"
+"sans-serif</code>). Leave empty if you want to use the default fonts defined "
+"in the CSS style sheet."
+msgstr ""
+
+#: lib/account_options.php:206 lib/help.php:53 login.php:425
+msgid "Login"
+msgstr ""
+
+#: lib/account_options.php:209
+msgid ""
+"Send me an email whenever someone logs in to my NinjaFirewall admin account"
+msgstr ""
+
+#: lib/account_options.php:212 lib/account_options.php:219
+#: lib/account_options.php:231 lib/firewall_access_control.php:154
+#: lib/firewall_access_control.php:238 lib/firewall_access_control.php:462
+#: lib/firewall_access_control.php:477 lib/firewall_access_control.php:583
+#: lib/firewall_access_control.php:642 lib/firewall_access_control.php:715
+#: lib/firewall_access_control.php:771 lib/firewall_access_control.php:824
+#: lib/firewall_access_control.php:881 lib/firewall_access_control.php:944
+#: lib/firewall_access_control.php:1001 lib/firewall_log.php:368
+#: lib/firewall_options.php:71 lib/firewall_options.php:110
+#: lib/firewall_policies.php:198 lib/firewall_policies.php:205
+#: lib/firewall_policies.php:233 lib/firewall_policies.php:240
+#: lib/firewall_policies.php:248 lib/firewall_policies.php:267
+#: lib/firewall_policies.php:292 lib/firewall_policies.php:299
+#: lib/firewall_policies.php:346 lib/firewall_policies.php:353
+#: lib/firewall_policies.php:374 lib/firewall_policies.php:403
+#: lib/firewall_policies.php:410 lib/firewall_policies.php:417
+#: lib/firewall_policies.php:466 lib/firewall_policies.php:514
+#: lib/firewall_policies.php:576 lib/firewall_policies.php:595
+#: lib/firewall_policies.php:681 lib/firewall_policies.php:703
+#: lib/firewall_policies.php:710 lib/firewall_policies.php:717
+#: lib/firewall_policies.php:724 lib/firewall_policies.php:731
+#: lib/firewall_policies.php:775 lib/firewall_policies.php:782
+#: lib/firewall_policies.php:789 lib/firewall_policies.php:796
+#: lib/firewall_policies.php:803 lib/firewall_webfilter.php:112
+#: lib/firewall_webfilter.php:140
+msgid "Yes"
+msgstr ""
+
+#: lib/account_options.php:212 lib/account_options.php:219
+#: lib/account_options.php:231 lib/firewall_access_control.php:154
+#: lib/firewall_access_control.php:238 lib/firewall_access_control.php:462
+#: lib/firewall_access_control.php:477 lib/firewall_access_control.php:583
+#: lib/firewall_access_control.php:642 lib/firewall_access_control.php:715
+#: lib/firewall_access_control.php:771 lib/firewall_access_control.php:824
+#: lib/firewall_access_control.php:881 lib/firewall_access_control.php:944
+#: lib/firewall_access_control.php:1001 lib/firewall_log.php:368
+#: lib/firewall_options.php:71 lib/firewall_options.php:110
+#: lib/firewall_policies.php:198 lib/firewall_policies.php:205
+#: lib/firewall_policies.php:233 lib/firewall_policies.php:240
+#: lib/firewall_policies.php:248 lib/firewall_policies.php:267
+#: lib/firewall_policies.php:292 lib/firewall_policies.php:299
+#: lib/firewall_policies.php:346 lib/firewall_policies.php:353
+#: lib/firewall_policies.php:374 lib/firewall_policies.php:403
+#: lib/firewall_policies.php:410 lib/firewall_policies.php:417
+#: lib/firewall_policies.php:466 lib/firewall_policies.php:474
+#: lib/firewall_policies.php:485 lib/firewall_policies.php:497
+#: lib/firewall_policies.php:514 lib/firewall_policies.php:541
+#: lib/firewall_policies.php:576 lib/firewall_policies.php:595
+#: lib/firewall_policies.php:681 lib/firewall_policies.php:703
+#: lib/firewall_policies.php:710 lib/firewall_policies.php:717
+#: lib/firewall_policies.php:724 lib/firewall_policies.php:731
+#: lib/firewall_policies.php:775 lib/firewall_policies.php:782
+#: lib/firewall_policies.php:789 lib/firewall_policies.php:796
+#: lib/firewall_policies.php:803 lib/firewall_webfilter.php:112
+#: lib/firewall_webfilter.php:140
+msgid "No"
+msgstr ""
+
+#: lib/account_options.php:216
+msgid "Always log in using a secure connection (HTTPS)"
+msgstr ""
+
+#: lib/account_options.php:228
+msgid "Automatically check for updates when I log in"
+msgstr ""
+
+#: lib/account_options.php:238
+msgid "Save changes"
+msgstr ""
+
+#: lib/account_options.php:265
+msgid ""
+"If you want to change your login password, please enter the current one and "
+"twice your new password. Otherwise, leave those fields blank."
+msgstr ""
+
+#: lib/account_options.php:269
+msgid "The new password must be the same in both fields."
+msgstr ""
+
+#: lib/account_options.php:284
+msgid "The old password is not correct."
+msgstr ""
+
+#: lib/account_options.php:287
+msgid "The new password must contain at least 8 characters."
+msgstr ""
+
+#: lib/account_options.php:324
+msgid "Please enter a valid email address."
+msgstr ""
+
+#: lib/account_updates.php:46
+msgid ""
+"NinjaFirewall cannot check for updates because your PHP configuration does "
+"not have cURL support."
+msgstr ""
+
+#: lib/account_updates.php:61 lib/account_updates.php:74
+#, php-format
+msgid "The \"%s\" directory is not writable. Operation aborted."
+msgstr ""
+
+#: lib/account_updates.php:90
+msgid "Unable to download or save the update."
+msgstr ""
+
+#: lib/account_updates.php:99
+msgid "Unable to retrieve the downloaded file version. Operation aborted."
+msgstr ""
+
+#: lib/account_updates.php:109
+#, php-format
+msgid "Your current version is %s and downloaded version is %s too."
+msgstr ""
+
+#: lib/account_updates.php:122
+msgid ""
+"The downloaded update does not match your NinjaFirewall edition. Update is "
+"not possible."
+msgstr ""
+
+#: lib/account_updates.php:139
+#, php-format
+msgid "You are about to update from version %s to %s."
+msgstr ""
+
+#: lib/account_updates.php:140
+#, php-format
+msgid "Please review the changelog below and click the button to proceed."
+msgstr ""
+
+#: lib/account_updates.php:152
+msgid "Install this update"
+msgstr ""
+
+#: lib/account_updates.php:168
+msgid ""
+"NinjaFirewall cannot extract the update because your PHP configuration does "
+"not have the ZipArchive class."
+msgstr ""
+
+#: lib/account_updates.php:193
+msgid "The update was successful."
+msgstr ""
+
+#: lib/account_updates.php:197
+msgid "Click here to finalize"
+msgstr ""
+
+#: lib/account_updates.php:223 lib/account_updates.php:250
+msgid "Your version is up to date."
+msgstr ""
+
+#: lib/account_updates.php:238
+#, php-format
+msgid "A new version is available: v%s"
+msgstr ""
+
+#: lib/account_updates.php:246
+msgid "Unable to retrieve updates information from NinjaFirewall server"
+msgstr ""
+
+#: lib/account_updates.php:254 lib/help.php:72
+msgid "Available updates"
+msgstr ""
+
+#: lib/account_updates.php:266
+msgid "Download this update"
+msgstr ""
+
+#: lib/account_updates.php:269
+msgid "Check for updates"
+msgstr ""
+
+#: lib/account_updates.php:326 lib/account_updates.php:415
+#, php-format
+msgid "Unable to connect to NinjaFirewall server: %s."
+msgstr ""
+
+#: lib/account_updates.php:342 lib/account_updates.php:431
+#, php-format
+msgid "The server returned the following HTTP code: %s %s."
+msgstr ""
+
+#: lib/account_updates.php:452
+#, php-format
+msgid "The remote server returned the following error: %s."
+msgstr ""
+
+#: lib/account_updates.php:489
+msgid "Downloaded file is not a valid ZIP archive."
+msgstr ""
+
+#: lib/account_updates.php:503
+msgid "Unable to extract the ZIP archive."
+msgstr ""
+
+#: lib/constants.php:35
+msgid "Unable to find NinjaFirewall options file (conf/options.php)."
+msgstr ""
+
+#: lib/constants.php:36
+msgid "Unable to read NinjaFirewall options file (conf/options.php)."
+msgstr ""
+
+#: lib/constants.php:37
+msgid "Unable to find NinjaFirewall rules file (conf/rules.php)."
+msgstr ""
+
+#: lib/constants.php:38
+msgid "Unable to read NinjaFirewall rules file (conf/rules.php)."
+msgstr ""
+
+#: lib/constants.php:39
+#, php-format
+msgid ""
+"Firewall has been disabled from the <a href=\"%s\">administration console</"
+"a>."
+msgstr ""
+
+#: lib/constants.php:40
+msgid "Unable to communicate with the firewall. Please check your settings."
+msgstr ""
+
+#: lib/constants.php:60
+#, php-format
+msgid ""
+"Sorry <b>%%REM_ADDRESS%%</b>, your request cannot be processed.<br />For "
+"security reasons, it was blocked and logged.<br /><br />If you believe this "
+"was an error please contact the<br />webmaster and enclose the following "
+"incident ID:"
+msgstr ""
+
+#: lib/firewall_access_control.php:128 lib/firewall_options.php:43
+#: lib/help.php:82
+msgid "General"
+msgstr ""
+
+#: lib/firewall_access_control.php:129 lib/help.php:228
+msgid "Geolocation"
+msgstr ""
+
+#: lib/firewall_access_control.php:130 lib/firewall_access_control.php:491
+#: lib/help.php:278
+msgid "IP Access Control"
+msgstr ""
+
+#: lib/firewall_access_control.php:131 lib/firewall_access_control.php:728
+#: lib/help.php:299
+msgid "URL Access Control"
+msgstr ""
+
+#: lib/firewall_access_control.php:132 lib/firewall_access_control.php:844
+#: lib/help.php:227 lib/help.php:308
+msgid "Bot Access Control"
+msgstr ""
+
+#: lib/firewall_access_control.php:133
+msgid "User Input"
+msgstr ""
+
+#: lib/firewall_access_control.php:151 lib/help.php:243
+msgid "Whitelist the Administrator"
+msgstr ""
+
+#: lib/firewall_access_control.php:160 lib/firewall_access_control.php:171
+#: lib/summary_overview.php:413
+msgid "You are whitelisted."
+msgstr ""
+
+#: lib/firewall_access_control.php:165
+#, php-format
+msgid "Current status for user %s"
+msgstr ""
+
+#: lib/firewall_access_control.php:169 lib/summary_overview.php:421
+msgid "You are not whitelisted."
+msgstr ""
+
+#: lib/firewall_access_control.php:189 lib/help.php:245
+#: lib/summary_overview.php:282 lib/summary_overview.php:296
+msgid "Source IP"
+msgstr ""
+
+#: lib/firewall_access_control.php:192 lib/help.php:246
+msgid "Retrieve visitors IP address from"
+msgstr ""
+
+#: lib/firewall_access_control.php:213
+msgid "Other"
+msgstr ""
+
+#: lib/firewall_access_control.php:213 lib/firewall_access_control.php:367
+#: lib/firewall_centlog.php:105 lib/firewall_filecheck.php:195
+#: lib/firewall_fileguard.php:99
+msgid "e.g."
+msgstr ""
+
+#: lib/firewall_access_control.php:226 lib/firewall_access_control.php:348
+#, php-format
+msgid "Your server does not seem to support the %s variable."
+msgstr ""
+
+#: lib/firewall_access_control.php:235 lib/help.php:247
+msgid "Scan traffic coming from localhost and private IP address spaces"
+msgstr ""
+
+#: lib/firewall_access_control.php:248 lib/help.php:249
+msgid "HTTP Methods"
+msgstr ""
+
+#: lib/firewall_access_control.php:251 lib/help.php:250
+msgid ""
+"All Access Control directives should apply to the following HTTP methods"
+msgstr ""
+
+#: lib/firewall_access_control.php:314 lib/help.php:254
+msgid "Geolocation Access Control"
+msgstr ""
+
+#: lib/firewall_access_control.php:317
+msgid "Enable Geolocation"
+msgstr ""
+
+#: lib/firewall_access_control.php:320 lib/firewall_access_control.php:674
+#: lib/firewall_centlog.php:80 lib/firewall_fileguard.php:71
+#: lib/firewall_livelog.php:105 lib/firewall_log.php:333
+#: lib/firewall_options.php:56 lib/firewall_webfilter.php:65
+#: lib/summary_overview.php:68 lib/summary_overview.php:233
+msgid "Enabled"
+msgstr ""
+
+#: lib/firewall_access_control.php:361
+msgid "Retrieve the ISO 3166 code from"
+msgstr ""
+
+#: lib/firewall_access_control.php:366
+msgid "PHP variable"
+msgstr ""
+
+#: lib/firewall_access_control.php:376 lib/help.php:257
+msgid "Block the following ISO 3166 codes"
+msgstr ""
+
+#: lib/firewall_access_control.php:406
+#, php-format
+msgid "Total blocked items: %s"
+msgstr ""
+
+#: lib/firewall_access_control.php:412
+msgid "Check all"
+msgstr ""
+
+#: lib/firewall_access_control.php:412
+msgid "Uncheck all"
+msgstr ""
+
+#: lib/firewall_access_control.php:432
+msgid "Geolocation should apply to the whole site or to specific URLs only?"
+msgstr ""
+
+#: lib/firewall_access_control.php:436 lib/firewall_access_control.php:508
+#: lib/firewall_access_control.php:607 lib/firewall_access_control.php:736
+#: lib/firewall_access_control.php:786 lib/firewall_access_control.php:851
+#: lib/firewall_access_control.php:902 lib/firewall_access_control.php:959
+#: lib/firewall_webfilter.php:90
+msgid "View allowed syntax"
+msgstr ""
+
+#: lib/firewall_access_control.php:439
+#, php-format
+msgid "Full or partial case-sensitive URL (e.g., %s)."
+msgstr ""
+
+#: lib/firewall_access_control.php:440 lib/firewall_access_control.php:740
+#: lib/firewall_access_control.php:790
+msgid "One item per line."
+msgstr ""
+
+#: lib/firewall_access_control.php:447
+msgid ""
+"Leave this field empty if you want geolocation to apply to all your PHP "
+"scripts."
+msgstr ""
+
+#: lib/firewall_access_control.php:459 lib/help.php:261
+msgid "Add NINJA_COUNTRY_CODE to PHP headers"
+msgstr ""
+
+#: lib/firewall_access_control.php:474 lib/firewall_access_control.php:580
+#: lib/firewall_access_control.php:639 lib/firewall_access_control.php:712
+#: lib/firewall_access_control.php:768 lib/firewall_access_control.php:821
+#: lib/firewall_access_control.php:878 lib/firewall_access_control.php:941
+#: lib/firewall_access_control.php:998
+msgid "Write event to the firewall log"
+msgstr ""
+
+#: lib/firewall_access_control.php:505
+msgid "Allow the following IP, CIDR or AS number"
+msgstr ""
+
+#: lib/firewall_access_control.php:511 lib/firewall_access_control.php:610
+#, php-format
+msgid "IPv4 address: %s"
+msgstr ""
+
+#: lib/firewall_access_control.php:512 lib/firewall_access_control.php:611
+#, php-format
+msgid "IPv4 CIDR: %s"
+msgstr ""
+
+#: lib/firewall_access_control.php:513 lib/firewall_access_control.php:612
+#, php-format
+msgid "IPv6 address: %s"
+msgstr ""
+
+#: lib/firewall_access_control.php:514 lib/firewall_access_control.php:613
+#, php-format
+msgid "IPv6 CIDR: %s"
+msgstr ""
+
+#: lib/firewall_access_control.php:515 lib/firewall_access_control.php:614
+#, php-format
+msgid "Autonomous System number: %s"
+msgstr ""
+
+#: lib/firewall_access_control.php:521 lib/firewall_access_control.php:747
+msgid "Whitelist:"
+msgstr ""
+
+#: lib/firewall_access_control.php:522 lib/firewall_access_control.php:621
+#: lib/firewall_access_control.php:748 lib/firewall_access_control.php:798
+#: lib/firewall_access_control.php:862 lib/firewall_access_control.php:930
+#: lib/firewall_access_control.php:987 lib/firewall_webfilter.php:103
+msgid "Enter one item per line."
+msgstr ""
+
+#: lib/firewall_access_control.php:541
+msgid "External Services"
+msgstr ""
+
+#: lib/firewall_access_control.php:544
+msgid "Whitelist IP addresses from the following services:"
+msgstr ""
+
+#: lib/firewall_access_control.php:555
+msgid "View IP addresses"
+msgstr ""
+
+#: lib/firewall_access_control.php:604
+msgid "Block the following IP, CIDR or AS number"
+msgstr ""
+
+#: lib/firewall_access_control.php:620 lib/firewall_access_control.php:797
+msgid "Blacklist:"
+msgstr ""
+
+#: lib/firewall_access_control.php:671 lib/help.php:294
+msgid "Rate limiting"
+msgstr ""
+
+#: lib/firewall_access_control.php:688
+msgid "5-second"
+msgstr ""
+
+#: lib/firewall_access_control.php:691
+msgid "10-second"
+msgstr ""
+
+#: lib/firewall_access_control.php:694
+msgid "15-second"
+msgstr ""
+
+#: lib/firewall_access_control.php:697
+msgid "30-second"
+msgstr ""
+
+#: lib/firewall_access_control.php:702
+msgid "The maximum value for seconds and connections is 9999."
+msgstr ""
+
+#: lib/firewall_access_control.php:732
+msgid "Allow access to the following URL"
+msgstr ""
+
+#: lib/firewall_access_control.php:739 lib/firewall_access_control.php:789
+#, php-format
+msgid "Full or partial case-sensitive URLs (e.g., %s)."
+msgstr ""
+
+#: lib/firewall_access_control.php:782
+msgid "Block access to the following URL"
+msgstr ""
+
+#: lib/firewall_access_control.php:848
+msgid "Reject the following bots (HTTP_USER_AGENT)"
+msgstr ""
+
+#: lib/firewall_access_control.php:854
+msgid "A full or partial case-insensitive string."
+msgstr ""
+
+#: lib/firewall_access_control.php:855
+msgid ""
+"Allowed characters are: <code>a-zA-Z</code> <code>0-9</code> <code>.</code> "
+"<code>-</code> <code>_</code> <code>:</code> <code>/</code> and <code>space</"
+"code>."
+msgstr ""
+
+#: lib/firewall_access_control.php:861
+msgid "Blocked bots:"
+msgstr ""
+
+#: lib/firewall_access_control.php:867
+msgid "Delete all items?"
+msgstr ""
+
+#: lib/firewall_access_control.php:867
+msgid "Clear list"
+msgstr ""
+
+#: lib/firewall_access_control.php:867
+msgid "The default list of bots will be restored. Continue?"
+msgstr ""
+
+#: lib/firewall_access_control.php:867
+msgid "Restore default bots list"
+msgstr ""
+
+#: lib/firewall_access_control.php:893 lib/help.php:313
+msgid "User Input Access Control"
+msgstr ""
+
+#: lib/firewall_access_control.php:898
+msgid "Do not filter the following user input"
+msgstr ""
+
+#: lib/firewall_access_control.php:905 lib/firewall_access_control.php:962
+msgid ""
+"A <code>GET</code>, <code>POST</code> or <code>COOKIE</code> global "
+"variable, followed by <code>:</code> (colon) and the case-sensitive input:"
+msgstr ""
+
+#: lib/firewall_access_control.php:929
+msgid "Unfiltered input:"
+msgstr ""
+
+#: lib/firewall_access_control.php:955
+msgid "Block the request if the following input is present"
+msgstr ""
+
+#: lib/firewall_access_control.php:986
+msgid "Blocked input:"
+msgstr ""
+
+#: lib/firewall_access_control.php:1014 lib/firewall_centlog.php:137
+#: lib/firewall_fileguard.php:110 lib/firewall_options.php:189
+#: lib/firewall_options.php:207 lib/firewall_policies.php:820
+#: lib/firewall_webfilter.php:151
+msgid "Save Changes"
+msgstr ""
+
+#: lib/firewall_access_control.php:1015 lib/firewall_policies.php:821
+msgid "Restore Default Values"
+msgstr ""
+
+#: lib/firewall_access_control.php:1015 lib/firewall_policies.php:821
+msgid ""
+"All fields will be restored to their default values and any changes you made "
+"will be lost. Continue?"
+msgstr ""
+
+#: lib/firewall_access_control.php:1087 lib/firewall_access_control.php:1517
+#: lib/firewall_filecheck.php:101 lib/firewall_fileguard.php:32
+msgid ""
+"Cannot write to the \"./nfwlog/cache/\" folder. Please make it writable."
+msgstr ""
+
+#: lib/firewall_centlog.php:51
+msgid ""
+"Warning: Your previous secret key was either corrupted or missing. A new "
+"one, as well as a new public key, were created."
+msgstr ""
+
+#: lib/firewall_centlog.php:67 lib/i18n_js.php:57
+msgid "Please enter the remote websites URL."
+msgstr ""
+
+#: lib/firewall_centlog.php:78
+msgid "Enable Centralized Logging"
+msgstr ""
+
+#: lib/firewall_centlog.php:94 lib/help.php:463
+msgid "Secret key"
+msgstr ""
+
+#: lib/firewall_centlog.php:98
+msgid "From 30 to 100 ASCII printable characters."
+msgstr ""
+
+#: lib/firewall_centlog.php:102 lib/help.php:465
+msgid "This server IP address"
+msgstr ""
+
+#: lib/firewall_centlog.php:106
+msgid ""
+"Only this IP address (IPv4 or IPv6) will be allowed to connect to the remote "
+"websites. If you don't want to restrict the access by IP, enter the <code>*</"
+"code> character instead."
+msgstr ""
+
+#: lib/firewall_centlog.php:110 lib/help.php:467
+msgid "Public key"
+msgstr ""
+
+#: lib/firewall_centlog.php:116
+#, php-format
+msgid ""
+"Add this key to the remote websites. <a href=\"%s\">Consult our blog</a> for "
+"more info."
+msgstr ""
+
+#: lib/firewall_centlog.php:123 lib/help.php:469
+msgid "Remote websites URL"
+msgstr ""
+
+#: lib/firewall_centlog.php:127
+msgid ""
+"Enter one URL per line, including the protocol (<code>http://</code> or "
+"<code>https://</code>). Only ASCII URLs are accepted."
+msgstr ""
+
+#: lib/firewall_filecheck.php:62
+msgid "New file"
+msgstr ""
+
+#: lib/firewall_filecheck.php:63
+msgid "Modified file"
+msgstr ""
+
+#: lib/firewall_filecheck.php:64
+msgid "Deleted file"
+msgstr ""
+
+#: lib/firewall_filecheck.php:113
+msgid "Snapshot file successfully deleted."
+msgstr ""
+
+#: lib/firewall_filecheck.php:120
+msgid "You did not create any snapshot yet."
+msgstr ""
+
+#: lib/firewall_filecheck.php:124
+msgid "Snapshot successfully created."
+msgstr ""
+
+#: lib/firewall_filecheck.php:132
+msgid "You must create a snapshot first."
+msgstr ""
+
+#: lib/firewall_filecheck.php:145
+msgid "NinjaFirewall detected that changes were made to your files."
+msgstr ""
+
+#: lib/firewall_filecheck.php:148
+msgid "No changes detected."
+msgstr ""
+
+#: lib/firewall_filecheck.php:181 lib/help.php:363
+msgid "Create a snapshot of all files stored in that directory"
+msgstr ""
+
+#: lib/firewall_filecheck.php:193 lib/firewall_fileguard.php:97
+msgid "Exclude the following files/folders (optional)"
+msgstr ""
+
+#: lib/firewall_filecheck.php:197
+msgid ""
+"Full or partial case-sensitive string(s). Multiple values must be comma-"
+"separated."
+msgstr ""
+
+#: lib/firewall_filecheck.php:202
+msgid "Do not follow symbolic links (default)"
+msgstr ""
+
+#: lib/firewall_filecheck.php:210
+msgid "Create Snapshot"
+msgstr ""
+
+#: lib/firewall_filecheck.php:278
+msgid "Last snapshot"
+msgstr ""
+
+#: lib/firewall_filecheck.php:281
+#, php-format
+msgid "Created on: %s"
+msgstr ""
+
+#: lib/firewall_filecheck.php:282
+#, php-format
+msgid "Total files: %s"
+msgstr ""
+
+#: lib/firewall_filecheck.php:284
+msgid "Directory:"
+msgstr ""
+
+#: lib/firewall_filecheck.php:288
+msgid "Exclusion:"
+msgstr ""
+
+#: lib/firewall_filecheck.php:294
+msgid "Symlinks:"
+msgstr ""
+
+#: lib/firewall_filecheck.php:296
+msgid "follow"
+msgstr ""
+
+#: lib/firewall_filecheck.php:298
+msgid "do not follow"
+msgstr ""
+
+#: lib/firewall_filecheck.php:302
+#, php-format
+msgid "Processing time: %s seconds"
+msgstr ""
+
+#: lib/firewall_filecheck.php:307
+msgid "Download Snapshot"
+msgstr ""
+
+#: lib/firewall_filecheck.php:307
+msgid "Delete Snapshot"
+msgstr ""
+
+#: lib/firewall_filecheck.php:315
+msgid "Last changes"
+msgstr ""
+
+#: lib/firewall_filecheck.php:322
+#, php-format
+msgid "New files: %s"
+msgstr ""
+
+#: lib/firewall_filecheck.php:323
+#, php-format
+msgid "Deleted files: %s"
+msgstr ""
+
+#: lib/firewall_filecheck.php:324
+#, php-format
+msgid "Modified files: %s"
+msgstr ""
+
+#: lib/firewall_filecheck.php:327
+msgid "View Changes"
+msgstr ""
+
+#: lib/firewall_filecheck.php:331
+msgid "Download Changes"
+msgstr ""
+
+#: lib/firewall_filecheck.php:344
+msgid "Click a file to get more info about it."
+msgstr ""
+
+#: lib/firewall_filecheck.php:347
+msgid "New files:"
+msgstr ""
+
+#: lib/firewall_filecheck.php:357 lib/firewall_filecheck.php:411
+msgid "Size"
+msgstr ""
+
+#: lib/firewall_filecheck.php:361 lib/firewall_filecheck.php:416
+msgid "Access"
+msgstr ""
+
+#: lib/firewall_filecheck.php:365 lib/firewall_filecheck.php:421
+msgid "Uid / Gid"
+msgstr ""
+
+#: lib/firewall_filecheck.php:369 lib/firewall_filecheck.php:426
+msgid "Modify (mtime)"
+msgstr ""
+
+#: lib/firewall_filecheck.php:373 lib/firewall_filecheck.php:431
+msgid "Change (ctime)"
+msgstr ""
+
+#: lib/firewall_filecheck.php:384
+msgid "Deleted files:"
+msgstr ""
+
+#: lib/firewall_filecheck.php:396
+msgid "Modified files:"
+msgstr ""
+
+#: lib/firewall_filecheck.php:407
+msgid "Old"
+msgstr ""
+
+#: lib/firewall_filecheck.php:408
+msgid "New"
+msgstr ""
+
+#: lib/firewall_filecheck.php:443 lib/firewall_livelog.php:185
+msgid "None"
+msgstr ""
+
+#: lib/firewall_filecheck.php:455
+msgid "Scan System For File Changes"
+msgstr ""
+
+#: lib/firewall_filecheck.php:472
+msgid "Enter the full path to the directory to be scanned."
+msgstr ""
+
+#: lib/firewall_filecheck.php:479
+#, php-format
+msgid "The directory \"%s\" does not exist."
+msgstr ""
+
+#: lib/firewall_filecheck.php:556
+#, php-format
+msgid "Cannot open \"%s\" directory"
+msgstr ""
+
+#: lib/firewall_filecheck.php:576
+#, php-format
+msgid "Missing options line %s, please try again."
+msgstr ""
+
+#: lib/firewall_filecheck.php:603
+#, php-format
+msgid "Error reading old snapshot file."
+msgstr ""
+
+#: lib/firewall_filecheck.php:614
+#, php-format
+msgid "Error reading new snapshot file."
+msgstr ""
+
+#: lib/firewall_fileguard.php:69
+msgid "Enable File Guard"
+msgstr ""
+
+#: lib/firewall_fileguard.php:85
+msgid "Real-time detection"
+msgstr ""
+
+#: lib/firewall_fileguard.php:101
+msgid ""
+"Full or partial case-sensitive string(s), max. 255 characters. Multiple "
+"values must be comma-separated."
+msgstr ""
+
+#: lib/firewall_livelog.php:35
+msgid ""
+"NinjaFirewall must be enabled and working in order to use the Live Log "
+"feature."
+msgstr ""
+
+#: lib/firewall_livelog.php:50
+msgid ""
+"You must be whitelisted in order to use that feature. Click on \"Firewall > "
+"Access Control\" and ensure that the \"Whitelist the Administrator\" option "
+"is enabled."
+msgstr ""
+
+#: lib/firewall_livelog.php:99
+msgid ""
+"Live Log lets you watch your website traffic in real time. To enable it, "
+"click on the button below."
+msgstr ""
+
+#: lib/firewall_livelog.php:108
+msgid "Refresh rate:"
+msgstr ""
+
+#: lib/firewall_livelog.php:110
+msgid "5 seconds"
+msgstr ""
+
+#: lib/firewall_livelog.php:111
+msgid "10 seconds"
+msgstr ""
+
+#: lib/firewall_livelog.php:112
+msgid "20 seconds"
+msgstr ""
+
+#: lib/firewall_livelog.php:113
+msgid "45 seconds"
+msgstr ""
+
+#: lib/firewall_livelog.php:115
+msgid "Clear screen"
+msgstr ""
+
+#: lib/firewall_livelog.php:116
+msgid "Autoscrolling"
+msgstr ""
+
+#: lib/firewall_livelog.php:122
+msgid "Live Log will not show connections from the administrator."
+msgstr ""
+
+#: lib/firewall_livelog.php:157
+msgid "Log format"
+msgstr ""
+
+#: lib/firewall_livelog.php:161
+msgid "Default"
+msgstr ""
+
+#: lib/firewall_livelog.php:164
+msgid "Custom"
+msgstr ""
+
+#: lib/firewall_livelog.php:166
+msgid "See contextual help for available log format."
+msgstr ""
+
+#: lib/firewall_livelog.php:170
+msgid "Display"
+msgstr ""
+
+#: lib/firewall_livelog.php:174
+msgid "HTTP and HTTPS traffic (default)"
+msgstr ""
+
+#: lib/firewall_livelog.php:175 lib/firewall_policies.php:95
+msgid "HTTP traffic only"
+msgstr ""
+
+#: lib/firewall_livelog.php:176 lib/firewall_policies.php:97
+msgid "HTTPS traffic only"
+msgstr ""
+
+#: lib/firewall_livelog.php:181
+msgid "Inclusion and exclusion filters (REQUEST_URI)"
+msgstr ""
+
+#: lib/firewall_livelog.php:186
+msgid "Must include"
+msgstr ""
+
+#: lib/firewall_livelog.php:187
+msgid "Must not include"
+msgstr ""
+
+#: lib/firewall_livelog.php:188
+msgid "e.g.,"
+msgstr ""
+
+#: lib/firewall_livelog.php:188
+msgid "or"
+msgstr ""
+
+#: lib/firewall_livelog.php:190
+msgid ""
+"Full or partial case-sensitive REQUEST_URI string. Multiple values must be "
+"comma-separated."
+msgstr ""
+
+#: lib/firewall_livelog.php:194 lib/firewall_log.php:376
+msgid "Save Options"
+msgstr ""
+
+#: lib/firewall_livelog.php:230
+msgid "Please enter the custom log format."
+msgstr ""
+
+#: lib/firewall_log.php:38
+#, php-format
+msgid "The current log (%s) is not writable. Please change its permission."
+msgstr ""
+
+#: lib/firewall_log.php:44
+#, php-format
+msgid "The log directory (%s) is not writable. Please change its permission."
+msgstr ""
+
+#: lib/firewall_log.php:74
+msgid "Your public key has been deleted."
+msgstr ""
+
+#: lib/firewall_log.php:76
+msgid "Your public key has been saved."
+msgstr ""
+
+#: lib/firewall_log.php:102
+msgid "The selected log was deleted."
+msgstr ""
+
+#: lib/firewall_log.php:161
+#, php-format
+msgid "Your log has %s lines. I will display the last %s lines only."
+msgstr ""
+
+#: lib/firewall_log.php:170
+msgid "Viewing:"
+msgstr ""
+
+#: lib/firewall_log.php:180
+msgid "bytes"
+msgstr ""
+
+#: lib/firewall_log.php:199 lib/firewall_log.php:201
+msgid "Export"
+msgstr ""
+
+#: lib/firewall_log.php:199 lib/firewall_log.php:201
+msgid "Delete"
+msgstr ""
+
+#: lib/firewall_log.php:199 lib/i18n_js.php:22
+msgid "Delete log?"
+msgstr ""
+
+#: lib/firewall_log.php:260
+msgid "The selected log is empty"
+msgstr ""
+
+#: lib/firewall_log.php:265
+msgid "Today"
+msgstr ""
+
+#: lib/firewall_log.php:266 lib/summary_stats.php:156
+msgid "Critical"
+msgstr ""
+
+#: lib/firewall_log.php:267 lib/summary_stats.php:157
+msgid "High"
+msgstr ""
+
+#: lib/firewall_log.php:268 lib/summary_stats.php:158
+msgid "Medium"
+msgstr ""
+
+#: lib/firewall_log.php:269 lib/firewall_policies.php:138 lib/help.php:127
+msgid "Uploads"
+msgstr ""
+
+#: lib/firewall_log.php:270
+msgid "Info"
+msgstr ""
+
+#: lib/firewall_log.php:271
+msgid "Debug"
+msgstr ""
+
+#: lib/firewall_log.php:330 lib/help.php:400
+msgid "Enable firewall log"
+msgstr ""
+
+#: lib/firewall_log.php:337 lib/help.php:401
+msgid "Auto-rotate log"
+msgstr ""
+
+#: lib/firewall_log.php:340
+#, php-format
+msgid "1st day of the month, or if bigger than %s MB"
+msgstr ""
+
+#: lib/firewall_log.php:340 lib/firewall_options.php:152
+msgid "(default)"
+msgstr ""
+
+#: lib/firewall_log.php:341
+msgid "1st day of the month, regardless of its size"
+msgstr ""
+
+#: lib/firewall_log.php:345 lib/help.php:405
+msgid "Show the most recent"
+msgstr ""
+
+#: lib/firewall_log.php:350
+#, php-format
+msgid "%s lines"
+msgstr ""
+
+#: lib/firewall_log.php:355 lib/help.php:407
+msgid "Syslog"
+msgstr ""
+
+#: lib/firewall_log.php:362
+msgid "Your server configuration is not compatible with this option."
+msgstr ""
+
+#: lib/firewall_log.php:365
+msgid "See contextual help before enabling this option."
+msgstr ""
+
+#: lib/firewall_log.php:399 lib/help.php:428
+msgid "Enter your public key (optional)"
+msgstr ""
+
+#: lib/firewall_log.php:406
+#, php-format
+msgid ""
+"<a href=\"%s\">Consult our blog</a> if you want to enable centralized "
+"logging."
+msgstr ""
+
+#: lib/firewall_log.php:412
+msgid "Save Public Key"
+msgstr ""
+
+#: lib/firewall_log.php:414
+msgid "Delete Public Key"
+msgstr ""
+
+#: lib/firewall_log.php:442 lib/firewall_log.php:445
+msgid "Unable to delete the log"
+msgstr ""
+
+#: lib/firewall_log.php:580
+msgid "Error"
+msgstr ""
+
+#: lib/firewall_log.php:587
+msgid "You do not have any log for the current month yet."
+msgstr ""
+
+#: lib/firewall_log.php:594
+msgid "Cannot open the log for read operation."
+msgstr ""
+
+#: lib/firewall_log.php:609
+msgid "The selected log is empty."
+msgstr ""
+
+#: lib/firewall_log.php:623
+msgid "The URL is invalid."
+msgstr ""
+
+#: lib/firewall_log.php:649
+#, php-format
+msgid "Unable to connect to the remote website: %s."
+msgstr ""
+
+#: lib/firewall_log.php:661
+msgid ""
+"The remote server rejected your request. Make sure that you uploaded the "
+"correct public key."
+msgstr ""
+
+#: lib/firewall_log.php:664
+#, php-format
+msgid "The remote server returned the following HTTP error: %s."
+msgstr ""
+
+#: lib/firewall_log.php:670
+#, php-format
+msgid "The remote server returned a redirection code: %s."
+msgstr ""
+
+#: lib/firewall_log.php:676
+msgid "The requested log does not exist on the remote website."
+msgstr ""
+
+#: lib/firewall_log.php:679
+msgid "Unable to open the log for read operation."
+msgstr ""
+
+#: lib/firewall_log.php:682
+msgid "The remote website did not return the expected response."
+msgstr ""
+
+#: lib/firewall_options.php:53 lib/help.php:84
+msgid "Firewall protection"
+msgstr ""
+
+#: lib/firewall_options.php:68 lib/help.php:88
+msgid "Debug mode"
+msgstr ""
+
+#: lib/firewall_options.php:82
+msgid "HTTP error code to return"
+msgstr ""
+
+#: lib/firewall_options.php:86
+msgid "400 Bad Request"
+msgstr ""
+
+#: lib/firewall_options.php:87
+msgid "403 Forbidden (default)"
+msgstr ""
+
+#: lib/firewall_options.php:88
+msgid "404 Not Found"
+msgstr ""
+
+#: lib/firewall_options.php:89
+msgid "406 Not Acceptable"
+msgstr ""
+
+#: lib/firewall_options.php:90
+msgid "418 I'm a teapot"
+msgstr ""
+
+#: lib/firewall_options.php:91
+msgid "500 Internal Server Error"
+msgstr ""
+
+#: lib/firewall_options.php:92
+msgid "503 Service Unavailable"
+msgstr ""
+
+#: lib/firewall_options.php:105
+msgid "Anonymize IP addresses"
+msgstr ""
+
+#: lib/firewall_options.php:107
+msgid ""
+"Anonymize IP addresses by removing the last 3 characters. This option does "
+"not apply to private IP addresses."
+msgstr ""
+
+#: lib/firewall_options.php:115
+msgid "Blocked user message"
+msgstr ""
+
+#: lib/firewall_options.php:127
+msgid "Preview message"
+msgstr ""
+
+#: lib/firewall_options.php:127
+msgid "Default message"
+msgstr ""
+
+#: lib/firewall_options.php:136 lib/help.php:104 lib/summary_stats.php:136
+msgid "Banned IP addresses"
+msgstr ""
+
+#: lib/firewall_options.php:148
+msgid "Ban offending IP addresses"
+msgstr ""
+
+#: lib/firewall_options.php:152
+msgid "Never ban IPs"
+msgstr ""
+
+#: lib/firewall_options.php:153
+msgid "Only if critical severity"
+msgstr ""
+
+#: lib/firewall_options.php:154
+msgid "If critical or high severity"
+msgstr ""
+
+#: lib/firewall_options.php:155
+msgid "Always ban offending IPs"
+msgstr ""
+
+#: lib/firewall_options.php:160
+msgid "Banning period (from 1 to 9999 minutes)"
+msgstr ""
+
+#: lib/firewall_options.php:187
+msgid "Currently banned IP addresses:"
+msgstr ""
+
+#. translators: do not use double-quotes ["], use single quotes only [']
+#: lib/firewall_options.php:189
+#, php-format
+msgid "To unban IP addresses, select them in the list and click '%s'."
+msgstr ""
+
+#: lib/firewall_policies.php:78
+msgid "Basic Policies"
+msgstr ""
+
+#: lib/firewall_policies.php:79
+msgid "Intermediate Policies"
+msgstr ""
+
+#: lib/firewall_policies.php:80
+msgid "Advanced Policies"
+msgstr ""
+
+#: lib/firewall_policies.php:87 lib/help.php:124
+msgid "HTTP / HTTPS"
+msgstr ""
+
+#: lib/firewall_policies.php:90 lib/help.php:125
+msgid "Enable NinjaFirewall for"
+msgstr ""
+
+#: lib/firewall_policies.php:93
+msgid "HTTP and HTTPS traffic"
+msgstr ""
+
+#: lib/firewall_policies.php:141 lib/firewall_policies.php:146 lib/help.php:128
+msgid "Allow uploads"
+msgstr ""
+
+#: lib/firewall_policies.php:144
+msgid "Disallow uploads"
+msgstr ""
+
+#: lib/firewall_policies.php:148
+msgid "Allow, but block dangerous files"
+msgstr ""
+
+#: lib/firewall_policies.php:150
+msgid "See contextual help for the list of blocked files."
+msgstr ""
+
+#: lib/firewall_policies.php:164
+msgid "Apply to ZIP archives file contents"
+msgstr ""
+
+#: lib/firewall_policies.php:167 lib/help.php:129
+msgid "Sanitise filenames"
+msgstr ""
+
+#: lib/firewall_policies.php:167
+msgid "substitution character:"
+msgstr ""
+
+#: lib/firewall_policies.php:169
+msgid "Maximum allowed file size (in KB)"
+msgstr ""
+
+#: lib/firewall_policies.php:192 lib/help.php:134
+msgid "HTTP GET variable"
+msgstr ""
+
+#: lib/firewall_policies.php:195 lib/firewall_policies.php:230
+#: lib/firewall_policies.php:289 lib/firewall_policies.php:343
+#: lib/firewall_policies.php:400
+#, php-format
+msgid "Scan %s variable"
+msgstr ""
+
+#: lib/firewall_policies.php:202 lib/firewall_policies.php:237
+#: lib/firewall_policies.php:264 lib/firewall_policies.php:296
+#: lib/firewall_policies.php:350 lib/firewall_policies.php:407
+#: lib/firewall_policies.php:714 lib/firewall_policies.php:721
+#: lib/firewall_policies.php:728
+#, php-format
+msgid "Sanitise %s variable"
+msgstr ""
+
+#: lib/firewall_policies.php:227 lib/help.php:137
+msgid "HTTP POST variable"
+msgstr ""
+
+#: lib/firewall_policies.php:241 lib/firewall_policies.php:268
+msgid "Do not enable this option unless you know what you are doing!"
+msgstr ""
+
+#: lib/firewall_policies.php:245 lib/help.php:139
+msgid "Decode base64-encoded POST variable"
+msgstr ""
+
+#: lib/firewall_policies.php:261 lib/help.php:141
+msgid "HTTP REQUEST variable"
+msgstr ""
+
+#: lib/firewall_policies.php:286 lib/help.php:144
+msgid "Cookies"
+msgstr ""
+
+#: lib/firewall_policies.php:340 lib/help.php:147
+msgid "HTTP_USER_AGENT server variable"
+msgstr ""
+
+#: lib/firewall_policies.php:357 lib/help.php:149
+msgid "Block POST requests from User-Agents that do not have"
+msgstr ""
+
+#: lib/firewall_policies.php:360
+msgid "A Mozilla-compatible signature"
+msgstr ""
+
+#: lib/firewall_policies.php:362
+msgid "A HTTP_ACCEPT header"
+msgstr ""
+
+#: lib/firewall_policies.php:364
+msgid "A HTTP_ACCEPT_LANGUAGE header"
+msgstr ""
+
+#: lib/firewall_policies.php:365
+msgid ""
+"Keep these 3 options disabled if you are using scripts like Paypal IPN "
+"(unless you added them to your IP or URL Access Control whitelist)."
+msgstr ""
+
+#: lib/firewall_policies.php:371 lib/help.php:150
+msgid "Block suspicious bots/scanners"
+msgstr ""
+
+#: lib/firewall_policies.php:397 lib/help.php:152
+msgid "HTTP_REFERER server variable"
+msgstr ""
+
+#: lib/firewall_policies.php:414 lib/help.php:154
+msgid "Block POST requests that do not have an HTTP_REFERER header"
+msgstr ""
+
+#: lib/firewall_policies.php:418
+msgid ""
+"Keep this option disabled if you are using scripts like Paypal IPN (unless "
+"you added them to your IP or URL Access Control whitelist)."
+msgstr ""
+
+#: lib/firewall_policies.php:447 lib/firewall_policies.php:450
+#: lib/firewall_policies.php:453
+#, php-format
+msgid ""
+"This option is disabled because the %s PHP function is not available on your "
+"server."
+msgstr ""
+
+#: lib/firewall_policies.php:460 lib/help.php:156 lib/help.php:236
+msgid "HTTP response headers"
+msgstr ""
+
+#: lib/firewall_policies.php:463 lib/help.php:159
+msgid ""
+"Set X-Content-Type-Options to protect against MIME type confusion attacks"
+msgstr ""
+
+#: lib/firewall_policies.php:470 lib/help.php:161
+msgid "Set X-Frame-Options to protect against clickjacking attempts"
+msgstr ""
+
+#: lib/firewall_policies.php:481 lib/help.php:167
+msgid "Set X-XSS-Protection (IE/Edge, Chrome, Opera and Safari browsers)"
+msgstr ""
+
+#: lib/firewall_policies.php:486 lib/firewall_policies.php:487
+#: lib/firewall_policies.php:488
+#, php-format
+msgid "Set to %s"
+msgstr ""
+
+#: lib/firewall_policies.php:493
+msgid "Force SameSite flag on all cookies to mitigate CSRF attacks"
+msgstr ""
+
+#: lib/firewall_policies.php:504 lib/help.php:172
+msgid "Force HttpOnly flag on all cookies to mitigate XSS attacks"
+msgstr ""
+
+#: lib/firewall_policies.php:509
+msgid ""
+"If your PHP scripts send cookies that need to be accessed from JavaScript, "
+"you should keep this option disabled."
+msgstr ""
+
+#: lib/firewall_policies.php:522
+msgid ""
+"HSTS headers can only be set when you are accessing your site over HTTPS."
+msgstr ""
+
+#: lib/firewall_policies.php:530 lib/help.php:175
+msgid ""
+"Set Strict-Transport-Security (HSTS) to enforce secure connections to the "
+"server"
+msgstr ""
+
+#: lib/firewall_policies.php:542
+msgid "Set \"max-age\" to 0"
+msgstr ""
+
+#: lib/firewall_policies.php:543
+msgid "1 month"
+msgstr ""
+
+#: lib/firewall_policies.php:544
+msgid "6 months"
+msgstr ""
+
+#: lib/firewall_policies.php:545
+msgid "1 year"
+msgstr ""
+
+#: lib/firewall_policies.php:546
+msgid "2 years"
+msgstr ""
+
+#: lib/firewall_policies.php:560
+msgid "Apply to all subdomains"
+msgstr ""
+
+#: lib/firewall_policies.php:573 lib/help.php:177
+msgid "Set Content-Security-Policy"
+msgstr ""
+
+#: lib/firewall_policies.php:592
+msgid "Set Referrer-Policy (Chrome, Opera and Firefox browsers)"
+msgstr ""
+
+#: lib/firewall_policies.php:675 lib/help.php:182
+msgid "PHP"
+msgstr ""
+
+#: lib/firewall_policies.php:678 lib/help.php:183
+msgid ""
+"Block PHP built-in wrappers in GET, POST, HTTP_USER_AGENT, HTTP_REFERER and "
+"cookies"
+msgstr ""
+
+#: lib/firewall_policies.php:685 lib/help.php:185
+msgid "Block serialized PHP objects in the following global variables"
+msgstr ""
+
+#: lib/firewall_policies.php:700 lib/help.php:187
+#, php-format
+msgid "Block attempts to override PHP Superglobals"
+msgstr ""
+
+#: lib/firewall_policies.php:707 lib/help.php:189
+msgid "Hide PHP notice and error messages"
+msgstr ""
+
+#: lib/firewall_policies.php:769 lib/help.php:193
+msgid "Various"
+msgstr ""
+
+#: lib/firewall_policies.php:772 lib/help.php:194
+msgid "Block the DOCUMENT_ROOT server variable in HTTP request"
+msgstr ""
+
+#: lib/firewall_policies.php:779 lib/help.php:196
+msgid "Block ASCII character 0x00 (NULL byte)"
+msgstr ""
+
+#: lib/firewall_policies.php:786 lib/help.php:198
+msgid "Block ASCII control characters 1 to 8 and 14 to 31"
+msgstr ""
+
+#: lib/firewall_policies.php:793 lib/help.php:200
+msgid "Block localhost IP in GET/POST request"
+msgstr ""
+
+#: lib/firewall_policies.php:800 lib/help.php:202
+msgid "Block HTTP requests with an IP in the HTTP_HOST header"
+msgstr ""
+
+#: lib/firewall_policies.php:807 lib/help.php:204
+msgid "Accept the following HTTP methods"
+msgstr ""
+
+#: lib/firewall_policies.php:810
+msgid "GET, POST and HEAD only"
+msgstr ""
+
+#: lib/firewall_policies.php:810
+msgid "Any HTTP method"
+msgstr ""
+
+#: lib/firewall_rules_editor.php:33 lib/firewall_rules_editor.php:45
+msgid "You did not select a rule."
+msgstr ""
+
+#: lib/firewall_rules_editor.php:35 lib/firewall_rules_editor.php:47
+msgid "To change this rule, use the \"Firewall Policies\" menu."
+msgstr ""
+
+#: lib/firewall_rules_editor.php:37 lib/firewall_rules_editor.php:49
+msgid "This rule does not exist."
+msgstr ""
+
+#: lib/firewall_rules_editor.php:41
+#, php-format
+msgid "Rule #%s has been disabled"
+msgstr ""
+
+#: lib/firewall_rules_editor.php:53
+#, php-format
+msgid "Rule #%s has been enabled"
+msgstr ""
+
+#: lib/firewall_rules_editor.php:73
+msgid ""
+"Fatal error: No rules found. Reinstall NinjaFirewall to solve the problem."
+msgstr ""
+
+#: lib/firewall_rules_editor.php:95
+msgid "Select the rule you want to enable or disable"
+msgstr ""
+
+#: lib/firewall_rules_editor.php:100
+msgid "Enabled rules:"
+msgstr ""
+
+#: lib/firewall_rules_editor.php:107 lib/firewall_rules_editor.php:141
+msgid "Remote/local file inclusion"
+msgstr ""
+
+#: lib/firewall_rules_editor.php:109 lib/firewall_rules_editor.php:143
+msgid "Cross-site scripting"
+msgstr ""
+
+#: lib/firewall_rules_editor.php:111 lib/firewall_rules_editor.php:145
+msgid "Code injection"
+msgstr ""
+
+#: lib/firewall_rules_editor.php:113 lib/firewall_rules_editor.php:147
+msgid "SQL injection"
+msgstr ""
+
+#: lib/firewall_rules_editor.php:115 lib/firewall_rules_editor.php:149
+msgid "Various vulnerability"
+msgstr ""
+
+#: lib/firewall_rules_editor.php:117 lib/firewall_rules_editor.php:151
+msgid "Backdoor/shell"
+msgstr ""
+
+#: lib/firewall_rules_editor.php:119 lib/firewall_rules_editor.php:153
+msgid "Application specific"
+msgstr ""
+
+#: lib/firewall_rules_editor.php:121 lib/firewall_rules_editor.php:155
+msgid "Rule #"
+msgstr ""
+
+#: lib/firewall_rules_editor.php:127
+msgid "Disable it"
+msgstr ""
+
+#: lib/firewall_rules_editor.php:135
+msgid "Disabled rules:"
+msgstr ""
+
+#: lib/firewall_rules_editor.php:161
+msgid "Enable it"
+msgstr ""
+
+#: lib/firewall_webfilter.php:63
+msgid "Enable Web Filter"
+msgstr ""
+
+#: lib/firewall_webfilter.php:86
+msgid "Search HTML page for the following keywords"
+msgstr ""
+
+#: lib/firewall_webfilter.php:93
+msgid "A full or partial string."
+msgstr ""
+
+#: lib/firewall_webfilter.php:94
+msgid "From 4 to maximum 150 characters."
+msgstr ""
+
+#: lib/firewall_webfilter.php:95
+msgid "Any character, except the vertical bar <code>|</code>"
+msgstr ""
+
+#: lib/firewall_webfilter.php:102
+msgid "Keywords to search:"
+msgstr ""
+
+#: lib/firewall_webfilter.php:108
+msgid "Case-sensitive search"
+msgstr ""
+
+#: lib/firewall_webfilter.php:116
+msgid "Email alert"
+msgstr ""
+
+#: lib/firewall_webfilter.php:121
+msgid "5-minute"
+msgstr ""
+
+#: lib/firewall_webfilter.php:122
+msgid "15-minute"
+msgstr ""
+
+#: lib/firewall_webfilter.php:123
+msgid "30-minute"
+msgstr ""
+
+#: lib/firewall_webfilter.php:124
+msgid "1-hour"
+msgstr ""
+
+#: lib/firewall_webfilter.php:125
+msgid "3-hour"
+msgstr ""
+
+#: lib/firewall_webfilter.php:126
+msgid "6-hour"
+msgstr ""
+
+#: lib/firewall_webfilter.php:127
+msgid "12-hour"
+msgstr ""
+
+#: lib/firewall_webfilter.php:128
+msgid "24-hour"
+msgstr ""
+
+#: lib/firewall_webfilter.php:130
+#, php-format
+msgid "Do not send me more than one email alert in a %s interval."
+msgstr ""
+
+#: lib/firewall_webfilter.php:133
+msgid ""
+"Clicking the \"Save Changes\" button below will reset the current timer."
+msgstr ""
+
+#: lib/firewall_webfilter.php:137
+msgid "Attach the HTML page output to the email alert"
+msgstr ""
+
+#: lib/help.php:27
+msgid ""
+"The \"Overview\" page is NinjaFirewall's dashboard. It is very important "
+"that you keep an eye on it because any potential warning or error will be "
+"printed there."
+msgstr ""
+
+#: lib/help.php:34
+msgid ""
+"Statistics are taken from the current firewall log. They display the number "
+"of threats, their level as well as some benchmarks showing the time "
+"NinjaFirewall took, in seconds, to process each request it has blocked."
+msgstr ""
+
+#: lib/help.php:42
+msgid ""
+"You can change your admin password using this form. It must contains at "
+"least 8 characters."
+msgstr ""
+
+#: lib/help.php:45
+msgid ""
+"You can change your contact email addresss where NinjaFirewall will send you "
+"alerts and notifications."
+msgstr ""
+
+#: lib/help.php:48
+msgid ""
+"You can change the timezone (used for email notifications and the firewall "
+"log) and select your language."
+msgstr ""
+
+#: lib/help.php:51
+msgid "You can use your own style sheet to customize NinjaFirewall UI."
+msgstr ""
+
+#: lib/help.php:54
+msgid ""
+"An email can be sent to you whenever someone logs in to your NinjaFirewall "
+"admin console. It is enabled by default."
+msgstr ""
+
+#: lib/help.php:55
+msgid ""
+"You can force a secure connection to the login page. Ensure that you can "
+"access your admin console over HTTPS before enabling this option, otherwise "
+"you will lock yourself out."
+msgstr ""
+
+#: lib/help.php:56
+msgid ""
+"NinjaFirewall can check for available updates each time you log in to the "
+"admin dashboard."
+msgstr ""
+
+#: lib/help.php:65
+msgid ""
+"Your license is valid until the indicated expiration date. If you don't "
+"renew it after this date, NinjaFirewall will keep working and protecting "
+"your website as usual, but updates/upgrades will stop. You can renew your "
+"license from NinTechNet.com's website 30 days before its expiration date."
+msgstr ""
+
+#: lib/help.php:74
+msgid ""
+"After installing NinjaFirewall, all available updates and upgrades can be "
+"installed from this page."
+msgstr ""
+
+#: lib/help.php:75
+msgid ""
+"You can also follow us on Twitter (@nintechnet) to get immediate "
+"notifications about updates."
+msgstr ""
+
+#: lib/help.php:84
+msgid ""
+"This option allows you to disable NinjaFirewall. Your site will remain "
+"unprotected until you enable it again."
+msgstr ""
+
+#: lib/help.php:86
+msgid ""
+"Note that if you are using the <code>.htninja</code> file, it will not be "
+"disabled. If you want to disable it too, you either need to rename or delete "
+"it."
+msgstr ""
+
+#: lib/help.php:88
+msgid ""
+"In Debug mode, NinjaFirewall will not block or sanitise suspicious requests "
+"but will only log them (the firewall log will display <code>DEBUG_ON</code> "
+"in the LEVEL column)."
+msgstr ""
+
+#: lib/help.php:90
+msgid ""
+"We recommend to run it in Debug Mode for at least 24 hours after installing "
+"it on a new site and then to keep an eye on the firewall log during that "
+"time. If you notice a false positive in the log, you can simply use "
+"NinjaFirewall's Rules Editor to disable the security rule that was wrongly "
+"triggered."
+msgstr ""
+
+#: lib/help.php:92
+msgid "HTTP error code and blocked user message to return"
+msgstr ""
+
+#: lib/help.php:92
+msgid ""
+"Lets you customize the HTTP error code returned by NinjaFirewall when "
+"blocking a dangerous request and the message to display to the user. You can "
+"use any HTML tags and 2 built-in variables:"
+msgstr ""
+
+#: lib/help.php:94
+msgid "The blocked user IP."
+msgstr ""
+
+#: lib/help.php:95
+msgid ""
+"The unique incident number as it will appear in the firewall log \"INCIDENT"
+"\" column."
+msgstr ""
+
+#: lib/help.php:98
+msgid "IP anonymization"
+msgstr ""
+
+#: lib/help.php:98
+msgid ""
+"This option will anonymize IP addresses in the firewall log by removing "
+"their last 3 characters. It does not apply to private IP addresses."
+msgstr ""
+
+#: lib/help.php:100
+msgid ""
+"Note that it will affect only IP addresses written to the firewall log after "
+"enabling this option."
+msgstr ""
+
+#: lib/help.php:102
+msgid ""
+"If you are redirecting events to the syslog server (Logs > Firewall Log), IP "
+"addresses will be anonymized too."
+msgstr ""
+
+#: lib/help.php:106
+msgid "Ban offending IP"
+msgstr ""
+
+#: lib/help.php:106
+msgid ""
+"In addition to rejecting the request, NinjaFirewall can also ban the "
+"offending IP depending on the level of the severity. If you decide to ban "
+"IPs, use the submenu to select the time that IPs will be banned (from 1 to "
+"max 9999 minutes)."
+msgstr ""
+
+#: lib/help.php:108
+msgid ""
+"To unban one or more IPs, select it/them in the listbox and click on the "
+"\"Save Changes\" button."
+msgstr ""
+
+#: lib/help.php:108
+msgid "By default, IPs are not banned."
+msgstr ""
+
+#: lib/help.php:115
+msgid ""
+"Because NinjaFirewall sits in front of your application, it can hook, scan "
+"and sanitise all PHP requests, HTTP variables, headers and IPs before they "
+"reach your site: <code>$_GET</code>, <code>$_POST</code>, <code>$_COOKIE</"
+"code>, <code>$_REQUEST</code>, <code>$_FILES</code>, <code>$_SERVER</code> "
+"in either or both HTTP & HTTPS mode."
+msgstr ""
+
+#: lib/help.php:117
+msgid ""
+"Use the options below to enable, disable or to tweak these rules according "
+"to your needs."
+msgstr ""
+
+#: lib/help.php:119
+msgid "Scan and Sanitise"
+msgstr ""
+
+#: lib/help.php:120
+msgid ""
+"You can choose to scan and reject dangerous content but also to sanitise "
+"requests and variables. Those 2 actions are different and can be combined "
+"together for better security."
+msgstr ""
+
+#: lib/help.php:121
+msgid "Scan"
+msgstr ""
+
+#: lib/help.php:121
+msgid ""
+"If anything suspicious is detected, NinjaFirewall will block the request and "
+"return an HTTP error code and message. The user request will fail and the "
+"connection will be closed immediately."
+msgstr ""
+
+#: lib/help.php:122
+msgid "Sanitise"
+msgstr ""
+
+#: lib/help.php:122
+msgid ""
+"This option will not block but sanitise the user request by escaping "
+"characters that can be used to exploit vulnerabilities (<code>'</code>, "
+"<code>\"</code>, <code>\\</code>, <code>\\n</code>, <code>\\r</code>, "
+"<code>`</code>, <code>\\x1a</code>, <code>\\x00</code>, <code>*</code> and "
+"<code>?</code>) and replacing <code>&lt;</code> and <code>&gt;</code> with "
+"their corresponding HTML entities (<code>&amp;lt;</code>, <code>&amp;gt;</"
+"code>). If it is a variable, i.e. <code>?name=value</code>, both its name "
+"and value will be sanitised."
+msgstr ""
+
+#: lib/help.php:122
+msgid ""
+"This action will be performed when the filtering process is over, right "
+"before NinjaFirewall forwards the request to your PHP script."
+msgstr ""
+
+#: lib/help.php:125
+msgid "Whether to filter HTTP and/or HTTPS traffic."
+msgstr ""
+
+#: lib/help.php:128
+msgid ""
+"You can allow/disallow uploads, or allow uploads but block scripts (PHP, "
+"CGI, Ruby, Python, bash/shell), C/C++ source code, binaries (MZ/PE/NE and "
+"ELF formats), system files (<code>.htaccess</code>, <code>.htpasswd</code> "
+"and PHP INI) and SVG files containing Javascript/XML events."
+msgstr ""
+
+#: lib/help.php:129
+msgid ""
+"Any character that is not a letter <code>a-zA-Z</code>, a digit <code>0-9</"
+"code>, a dot <code>.</code>, a hyphen <code>-</code> or an underscore "
+"<code>_</code> will be removed from the filename and replaced with the "
+"substitution character."
+msgstr ""
+
+#: lib/help.php:130
+msgid "Maximum allowed file size"
+msgstr ""
+
+#: lib/help.php:130
+msgid ""
+"If you allow uploads, you can select the maximum size of an uploaded file. "
+"Any file bigger than this value will be rejected. Note that if your PHP "
+"configuration uses the <code>upload_max_filesize</code> directive, it will "
+"be used before NinjaFirewall."
+msgstr ""
+
+#: lib/help.php:135 lib/help.php:138 lib/help.php:142 lib/help.php:145
+#: lib/help.php:148 lib/help.php:153
+#, php-format
+msgid "Whether to scan and/or sanitise the %s variable."
+msgstr ""
+
+#: lib/help.php:139
+msgid ""
+"NinjaFirewall will decode and scan base64 encoded values in order to detect "
+"obfuscated malicious code. This option is only available for the <code>POST</"
+"code> variable."
+msgstr ""
+
+#: lib/help.php:149
+msgid "Those 3 options can help to block crawlers, scrappers and spambots."
+msgstr ""
+
+#: lib/help.php:150
+msgid "This option will block crawlers, scrappers and spambots."
+msgstr ""
+
+#: lib/help.php:154
+msgid ""
+"This option will block any <code>POST</code> request that does not have a "
+"referrer header (<code>HTTP_REFERER</code> variable). If you need external "
+"applications to post to your scripts (e.g., Paypal IPN etc), you are advised "
+"to keep this option disabled otherwise they will likely be blocked (unless "
+"you added them to your IP or URL Access Control whitelist)."
+msgstr ""
+
+#: lib/help.php:157
+msgid ""
+"In addition to filtering incoming requests, NinjaFirewall can also hook the "
+"HTTP response in order to alter its headers. Those modifications can help to "
+"mitigate threats such as XSS, phishing and clickjacking attacks."
+msgstr ""
+
+#: lib/help.php:159
+msgid ""
+"This header will send the nosniff value to instruct the browser to disable "
+"content or MIME sniffing and to use the content-type returned by the server. "
+"Some browsers try to guess (sniff) and override the content-type by looking "
+"at the content itself which, in some cases, could lead to security issues "
+"such as MIME Confusion Attacks."
+msgstr ""
+
+#: lib/help.php:161
+msgid ""
+"This header indicates a policy whether a browser must not allow to render a "
+"page in a <code>&lt;frame&gt;</code> or <code>&lt;iframe&gt;</code>. Hosts "
+"can declare this policy in the header of their HTTP responses to prevent "
+"clickjacking attacks, by ensuring that their content is not embedded into "
+"other pages or frames. NinjaFirewall accepts two different values:"
+msgstr ""
+
+#: lib/help.php:163
+msgid ""
+"<code>SAMEORIGIN</code>: A browser receiving content with this header must "
+"not display this content in any frame from a page of different origin than "
+"the content itself."
+msgstr ""
+
+#: lib/help.php:164
+msgid ""
+"<code>DENY</code>: A browser receiving content with this header must not "
+"display this content in any frame."
+msgstr ""
+
+#: lib/help.php:167
+msgid ""
+"This header allows browsers to identify and block XSS attacks by preventing "
+"malicious scripts from executing. It is enabled by default on all compatible "
+"browsers."
+msgstr ""
+
+#: lib/help.php:168
+msgid ""
+"If a visitor disable their browser's XSS filter, you cannot re-enable it "
+"with that option."
+msgstr ""
+
+#: lib/help.php:170
+msgid ""
+"Force <code>SameSite</code> flag on all cookies to mitigate CSRF attacks"
+msgstr ""
+
+#: lib/help.php:170
+msgid ""
+"Adding this flag to cookies helps to mitigate the risk of CSRF (cross-site "
+"request forgery) attacks because cookies can only be sent in requests "
+"originating from the same origin as the target domain."
+msgstr ""
+
+#: lib/help.php:172
+msgid ""
+"Adding this flag to cookies helps to mitigate the risk of cross-site "
+"scripting by preventing them from being accessed through client-side "
+"scripts. NinjaFirewall can hook all cookies sent by your blog, its plugins "
+"or any other PHP script, add the <code>HttpOnly</code> flag if it is "
+"missing, and re-inject those cookies back into your server HTTP response "
+"headers right before they are sent to your visitors."
+msgstr ""
+
+#: lib/help.php:173
+msgid ""
+"If your PHP scripts send cookies that need to be accessed from JavaScript, "
+"you should keep that option disabled."
+msgstr ""
+
+#: lib/help.php:175
+msgid ""
+"This policy enforces secure HTTPS connections to the server. Web browsers "
+"will not allow the user to access the web application over insecure HTTP "
+"protocol. It helps to defend against cookie hijacking and Man-in-the-middle "
+"attacks. Most recent browsers support HSTS headers."
+msgstr ""
+
+#: lib/help.php:177
+msgid ""
+"This policy helps to mitigate threats such as XSS, phishing and clickjacking "
+"attacks. It covers JavaScript, CSS, HTML frames, web workers, fonts, images, "
+"objects (Java, ActiveX, audio and video files), and other HTML5 features."
+msgstr ""
+
+#: lib/help.php:179
+msgid "Set Referrer-Policy"
+msgstr ""
+
+#: lib/help.php:179
+msgid ""
+"This HTTP header governs which referrer information, sent in the Referer "
+"header, should be included with requests made."
+msgstr ""
+
+#: lib/help.php:183
+msgid ""
+"PHP has several wrappers for use with the filesystem functions. It is "
+"possible for an attacker to use them to bypass firewalls and various IDS to "
+"exploit remote and local file inclusions. This option lets you block any "
+"script attempting to pass a <code>expect://</code>, <code>file://</code>, "
+"<code>phar://</code>, <code>php://</code>, <code>zip://</code> or "
+"<code>data://</code> stream inside a <code>GET</code> or <code>POST</code> "
+"request, cookies, user agent and referrer variables."
+msgstr ""
+
+#: lib/help.php:185
+msgid ""
+"Object Serialization is a PHP feature used by many applications to generate "
+"a storable representation of a value. However, some insecure PHP "
+"applications and plugins can turn that feature into a critical vulnerability "
+"called PHP Object Injection. This option can block serialized PHP objects "
+"found inside a <code>GET</code> or <code>POST</code> request, cookies, user "
+"agent and referrer variables."
+msgstr ""
+
+#: lib/help.php:187
+#, php-format
+msgid ""
+"This policy will block attempts to override superglobals (%s). An "
+"application make an unsafe use of some PHP functions that could potentially "
+"override superglobals. Enabling this option will not block the request but "
+"unset the dangerous value and write the event ot the firewall log."
+msgstr ""
+
+#: lib/help.php:189
+msgid ""
+"This option lets you hide errors returned by your scripts. Such errors can "
+"leak sensitive informations which can be exploited by hackers."
+msgstr ""
+
+#: lib/help.php:191
+msgid "Sanitise PHP_SELF, PATH_TRANSLATED, PATH_INFO"
+msgstr ""
+
+#: lib/help.php:191
+msgid ""
+"This option can sanitise any dangerous characters found in those 3 server "
+"variables to prevent various XSS and database injection attempts."
+msgstr ""
+
+#: lib/help.php:194
+msgid ""
+"This option will block scripts attempting to pass the <code>DOCUMENT_ROOT</"
+"code> server variable in a <code>GET</code> or <code>POST</code> request. "
+"Hackers use shell scripts that often need to pass this value, but most "
+"legitimate programs do not."
+msgstr ""
+
+#: lib/help.php:196
+msgid ""
+"This option will reject any <code>GET</code> or <code>POST</code> request, "
+"<code>HTTP_USER_AGENT</code>, <code>REQUEST_URI</code>, <code>PHP_SELF</"
+"code>, <code>PATH_INFO</code>, <code>HTTP_REFERER</code> variables "
+"containing the ASCII character 0x00 (NULL byte). Such a character is "
+"dangerous and should always be rejected."
+msgstr ""
+
+#: lib/help.php:198
+msgid ""
+"This option will reject any <code>GET</code> or <code>POST</code> request, "
+"<code>HTTP_USER_AGENT</code>, <code>HTTP_REFERER</code> variables containing "
+"ASCII characters from 1 to 8 and 14 to 31."
+msgstr ""
+
+#: lib/help.php:200
+msgid ""
+"This option will block any <code>GET</code> or <code>POST</code> request "
+"containing the localhost IP. It can be useful to block SQL dumpers and "
+"various hackers shell scripts."
+msgstr ""
+
+#: lib/help.php:202
+msgid ""
+"This option will reject any request using an IP instead of a domain name in "
+"the <code>Host</code> header of the HTTP request. Unless you need to connect "
+"to your site using its IP address, (e.g. http://172.16.0.1/index.php), "
+"enabling this option will block a lot of hackers scanners because such "
+"applications scan IPs rather than domain names."
+msgstr ""
+
+#: lib/help.php:204
+msgid "By default, NinjaFirewall will accept all HTTP methods."
+msgstr ""
+
+#: lib/help.php:211
+msgid ""
+"Access Control is a powerful set of directives that can be used to allow or "
+"restrict access to your website based on many criteria."
+msgstr ""
+
+#: lib/help.php:212
+msgid ""
+"To make better use of them, it is important to understand NinjaFirewall's "
+"directives processing order."
+msgstr ""
+
+#: lib/help.php:214
+msgid ""
+"Because NinjaFirewall is a PHP firewall, its Access Control options apply to "
+"PHP scripts, not to static elements (e.g., images, JS, CSS etc). Depending "
+"on your configuration, they can also apply to HTML pages."
+msgstr ""
+
+#: lib/help.php:216
+msgid "Processing order:"
+msgstr ""
+
+#: lib/help.php:217
+msgid "Incoming HTTP request:"
+msgstr ""
+
+#: lib/help.php:219
+msgid "The <code>.htninja</code> file."
+msgstr ""
+
+#: lib/help.php:220
+msgid "Temporarily  banned IP addresses."
+msgstr ""
+
+#: lib/help.php:221
+msgid "Access Control:"
+msgstr ""
+
+#: lib/help.php:223
+msgid "Allowed IPs"
+msgstr ""
+
+#: lib/help.php:224
+msgid "Blocked IPs"
+msgstr ""
+
+#: lib/help.php:225
+msgid "Allowed URLs"
+msgstr ""
+
+#: lib/help.php:226
+msgid "Blocked URLs"
+msgstr ""
+
+#: lib/help.php:229
+msgid "Rate Limiting"
+msgstr ""
+
+#: lib/help.php:232
+msgid "NinjaFirewall built-in rules and policies + User Input Access Control"
+msgstr ""
+
+#: lib/help.php:234
+msgid "Response body:"
+msgstr ""
+
+#: lib/help.php:243
+msgid ""
+"When enabling this option, NinjaFirewall will whitelist you with a browser "
+"cookie (valid for one-year) so that you will never be blocked by the "
+"firewall. You will remain whitelisted even if you log out of the "
+"administration console."
+msgstr ""
+
+#: lib/help.php:246
+msgid ""
+"This option should be used if you are behind a reverse proxy, a load "
+"balancer or using a CDN, in order to tell NinjaFirewall which IP it should "
+"use. By default, it will rely on <code>REMOTE_ADDR</code>. If you want it to "
+"use <code>HTTP_X_FORWARDED_FOR</code> or any other similar variable, it is "
+"absolutely necessary to ensure that it is reliable (i.e., setup by your own "
+"load balancer/reverse proxy) because it can be easily spoofed. If that "
+"variable includes more than one IP, only the left-most (the original client) "
+"will be checked. If it does not include any IP, NinjaFirewall will fall back "
+"to <code>REMOTE_ADDR</code>."
+msgstr ""
+
+#: lib/help.php:247
+msgid ""
+"This option will allow the firewall to scan traffic from all non-routable "
+"private IPs (IPv4 and IPv6) as well as the localhost IP. We recommend to "
+"keep it enabled if you have a private network (2 or more servers "
+"interconnected)."
+msgstr ""
+
+#: lib/help.php:250
+msgid ""
+"This option lets you select the HTTP method(s). All Access Control "
+"directives (Geolocation, IPs, bots and URLs) will only apply to the selected "
+"methods. It does not apply to the Firewall Policies options, which use their "
+"own ones."
+msgstr ""
+
+#: lib/help.php:255
+msgid "Retrieve ISO 3166 code from"
+msgstr ""
+
+#: lib/help.php:255
+msgid ""
+"This is the two-letter code that is used to define a country/territory (e."
+"g., US, UK, FR, DE etc), based on the visitors IP. NinjaFirewall can either "
+"retrieve it from its database, or from a predefined PHP variable added by "
+"your HTTP server (e.g., <code>GEOIP_COUNTRY_CODE</code>)."
+msgstr ""
+
+#: lib/help.php:257
+#, php-format
+msgid ""
+"You can select which country or territory you want to block. For more "
+"information about some specific ISO 3166 codes (A1, A2, AP, EU etc), you may "
+"want to consult the <a href=\"%s\">MaxMind GeoIP online help</a>."
+msgstr ""
+
+#: lib/help.php:259
+msgid "Geolocation should apply to the whole site or specific URLs only?"
+msgstr ""
+
+#: lib/help.php:259
+msgid ""
+"whether geolocation should apply to the every PHP scripts on your website or "
+"to specific URLs only (e.g., <code>/foobar.php</code>). Leave all fields "
+"empty if you want it to apply to the whole site."
+msgstr ""
+
+#: lib/help.php:261
+msgid ""
+"After retrieving the two-letter ISO 3166 code, NinjaFirewall can add it to "
+"the PHP headers in the <code>$_SERVER[\"NINJA_COUNTRY_CODE\"]</code> server "
+"variable. If you have an application, theme or a plugin that needs to know "
+"your visitors location, simply use that variable."
+msgstr ""
+
+#: lib/help.php:262
+msgid "PHP code example to use in your application to geolocate your visitors:"
+msgstr ""
+
+#: lib/help.php:268
+msgid "Your country code is:"
+msgstr ""
+
+#: lib/help.php:274
+msgid ""
+"If NinjaFirewall cannot find the two-letter ISO 3166 code, it will replace "
+"it with two hyphens (<code>--</code>)."
+msgstr ""
+
+#: lib/help.php:279
+msgid ""
+"You can permanently allow/block an IP, a whole range of IP addresses or AS "
+"numbers (Autonomous System number). IPv4 and IPv6 are fully supported by "
+"NinjaFirewall."
+msgstr ""
+
+#: lib/help.php:281
+msgid "IPv4 or IPv6:"
+msgstr ""
+
+#: lib/help.php:283 lib/help.php:287
+#, php-format
+msgid "%s or %s"
+msgstr ""
+
+#: lib/help.php:285
+msgid "IP ranges using CIDR notation:"
+msgstr ""
+
+#: lib/help.php:289
+msgid "Autonomous System number:"
+msgstr ""
+
+#: lib/help.php:294
+msgid ""
+"This option allows you to slow down aggressive bots, crawlers, web scrapers "
+"or even small attacks. Any IP reaching the defined threshold will be banned "
+"from 1 to 9999 seconds. Note that the purpose of this feature is not to "
+"permanently block an IP but rather to temporarily prevent it from accessing "
+"the site and abusing your system resources. If you want to permanently block "
+"an IP, use the blacklist instead. By default, Rate Limiting is turned off."
+msgstr ""
+
+#: lib/help.php:295
+msgid ""
+"IPs temporarily banned by the Rate Limiting option can be unblocked "
+"immediately by clicking either the \"Save Changes\" or \"Restore Default "
+"Values\" buttons at the bottom of this page."
+msgstr ""
+
+#: lib/help.php:300
+msgid ""
+"You can permanently allow or block any access to one or more PHP scripts "
+"based on their path, relative to the web root (<code>SCRIPT_NAME</code>). "
+"You can enter either a full or partial path (case-sensitive)."
+msgstr ""
+
+#: lib/help.php:302
+msgid ""
+"<code>/foo/bar.php</code> will allow/block any access to the <code>bar.php</"
+"code> script located inside a <code>/foo/</code> directory (<code>http://"
+"domain.tld/foo/bar.php</code>, <code>http://domain.tld/another/directory/foo/"
+"bar.php</code> etc)."
+msgstr ""
+
+#: lib/help.php:303
+msgid ""
+"<code>/foo/</code> will allow/block access to all PHP scripts located inside "
+"a <code>/foo/</code> directory."
+msgstr ""
+
+#: lib/help.php:309
+msgid ""
+"You can block bots, scanners and various crawlers based on the "
+"<code>HTTP_USER_AGENT</code> variable. You can enter either a full or "
+"partial name (case-insensitive)."
+msgstr ""
+
+#: lib/help.php:314
+msgid ""
+"You can select to ignore or block some specific user input. It applies to "
+"the <code>GET</code>, <code>POST</code> and <code>COOKIE</code> global "
+"variables, for instance <code>$_GET[\"foo\"]</code> or <code>$_POST[\"bar"
+"\"]</code>:"
+msgstr ""
+
+#: lib/help.php:316
+msgid ""
+"When an input is added to the \"Unfiltered input\" list, it will not be "
+"filtered or sanitised. All other input present in the request will be "
+"filtered."
+msgstr ""
+
+#: lib/help.php:317
+msgid ""
+"When an input is added to the \"Blocked input\", NinjaFirewall will block "
+"the request and close the connection if that input is found in the request."
+msgstr ""
+
+#: lib/help.php:322
+msgid "Log events"
+msgstr ""
+
+#: lib/help.php:323
+msgid ""
+"You can enable/disable firewall logging for each access control directive "
+"separately."
+msgstr ""
+
+#: lib/help.php:327
+msgid ""
+"NinjaFirewall includes GeoLite data created by MaxMind, available from <a "
+"href=\"http://www.maxmind.com\">http://www.maxmind.com</a>."
+msgstr ""
+
+#: lib/help.php:334
+msgid ""
+"In addition to the Firewall Policies and Access Control directives, "
+"NinjaFirewall includes also a large set of built-in rules used to protect "
+"your site against the most common vulnerabilities and hacking attempts. They "
+"are always enabled and you cannot edit them, but if you notice that your "
+"visitors are wrongly blocked by some of those rules, you can use the Rules "
+"Editor to disable them individually:"
+msgstr ""
+
+#: lib/help.php:336
+msgid ""
+"Check your firewall log and find the rule ID you want to disable (it is "
+"displayed in the <code>RULE</code> column)."
+msgstr ""
+
+#: lib/help.php:337
+msgid ""
+"Select its ID from the enabled rules list below and click the \"Disable it\" "
+"button."
+msgstr ""
+
+#: lib/help.php:339
+msgid ""
+"If the <code>RULE</code> column from your log shows a hyphen <code>-</code> "
+"instead of a number, that means that the rule can be changed in your "
+"Firewall Policies page."
+msgstr ""
+
+#: lib/help.php:346
+msgid ""
+"File Guard can detect, in real-time, any access to a PHP script that was "
+"recently modified or created, and alert you about this."
+msgstr ""
+
+#: lib/help.php:348
+msgid ""
+"If a hacker uploaded a shell script to your site (or injected a backdoor "
+"into an already existing file) and tried to directly access that file using "
+"his browser or a script, NinjaFirewall would hook the HTTP request and "
+"immediately detect that the file was recently modified/created. It would "
+"send you a detailed alert (script name, IP, request, date and time). Alerts "
+"will be sent to the contact email address defined in the \"Account &gt; "
+"Options\" menu."
+msgstr ""
+
+#: lib/help.php:350
+msgid ""
+"Modifications detected by NinjaFirewall include file modifications as well "
+"as file permissions, and ownership changes."
+msgstr ""
+
+#: lib/help.php:352
+msgid ""
+"If you do not want to monitor a folder, you can exclude its full path or a "
+"part of it (e.g., <code>/var/www/public_html/cache/</code>, <code>/cache/</"
+"code> etc). NinjaFirewall will compare this value to the <code>"
+"$_SERVER[\"SCRIPT_FILENAME\"]</code> server variable and, if it matches, "
+"will ignore it. Multiple values must be comma-separated."
+msgstr ""
+
+#: lib/help.php:359
+msgid "File Check lets you perform file integrity monitoring upon request."
+msgstr ""
+
+#: lib/help.php:361
+msgid ""
+"You need to create a snapshot of all your files and then, at a later time, "
+"you can scan your system to compare it with the previous snapshot. Any "
+"modification will be immediately detected: file content, file permissions, "
+"file ownership, timestamp as well as file creation and deletion."
+msgstr ""
+
+#: lib/help.php:363
+msgid "By default, the directory is set to NinjaFirewall's parent directory."
+msgstr ""
+
+#: lib/help.php:365
+msgid "Exclude the following files/folders"
+msgstr ""
+
+#: lib/help.php:365
+msgid ""
+"You can enter a directory or a file name (e.g., <code>/foo/bar/</code>), or "
+"a part of it (e.g., <code>foo</code>). Or you can exclude a file extension "
+"(e.g., <code>.css</code>). Multiple values must be comma-separated (e.g., "
+"<code>/foo/bar/,.css,.png</code>)."
+msgstr ""
+
+#: lib/help.php:367
+msgid "Do not follow symbolic links"
+msgstr ""
+
+#: lib/help.php:367
+msgid "By default, NinjaFirewall will not follow symbolic links."
+msgstr ""
+
+#: lib/help.php:374
+msgid ""
+"If NinjaFirewall can hook and scan incoming requests, it can also hook the "
+"response body (i.e., the output of the HTML page right before it is sent to "
+"your visitors browser) and search it for some specific keywords. Such a "
+"filter can be useful to detect hacking or malware patterns injected into "
+"your HTML code (text strings, spam links, malicious JavaScript code), "
+"hackers shell script, redirections and even errors (PHP/MySQL errors)."
+msgstr ""
+
+#: lib/help.php:376
+msgid ""
+"In the case of a positive detection, NinjaFirewall will not block the "
+"response body but will send you an alert by email."
+msgstr ""
+
+#: lib/help.php:378
+msgid "Search HTML page for:"
+msgstr ""
+
+#: lib/help.php:378
+msgid ""
+"You can enter any keyword from 4 to 150 characters and select whether the "
+"search will be case sensitive or not."
+msgstr ""
+
+#: lib/help.php:379
+msgid "Email Alerts"
+msgstr ""
+
+#: lib/help.php:379
+msgid ""
+"You can use the notification throttling option to limit the frequency of "
+"alerts sent to you (and written to the firewall log) and select whether you "
+"want NinjaFirewall to send you the whole HTML source of the page where the "
+"keyword was found. Alerts will be sent to the contact email address defined "
+"in the \"Account &gt; Options\" menu."
+msgstr ""
+
+#: lib/help.php:381
+msgid ""
+"Response body filtering can be resource-intensive. Try to limit the number "
+"of keywords to what you really need (&lt;10) and/or, if possible, prefer "
+"case sensitive to case insensitive filtering."
+msgstr ""
+
+#: lib/help.php:388
+msgid ""
+"The firewall log displays blocked and sanitised requests as well as some "
+"useful information. It has 6 columns:"
+msgstr ""
+
+#: lib/help.php:390
+msgid "Date and time of the incident."
+msgstr ""
+
+#: lib/help.php:391
+msgid "Unique incident number/ID as it was displayed to the blocked user."
+msgstr ""
+
+#: lib/help.php:392
+msgid ""
+"Level of severity (medium, high or critical), information (info, error, "
+"upload) and debugging mode (DEBUG_ON)."
+msgstr ""
+
+#: lib/help.php:393
+msgid ""
+"Reference of the NinjaFirewall built-in security rule that triggered the "
+"action. A hyphen (<code>-</code>) instead of a number means it was a rule "
+"from your own Firewall Policies or Access Control page."
+msgstr ""
+
+#: lib/help.php:394
+msgid "The blocked user remote address."
+msgstr ""
+
+#: lib/help.php:395
+msgid ""
+"The HTTP request including offending variables & values as well as the "
+"reason the action was logged."
+msgstr ""
+
+#: lib/help.php:397
+msgid "The log can also be exported as a TSV (tab-separated values) text file."
+msgstr ""
+
+#: lib/help.php:400
+msgid "You can disable/enable the firewall log from this page."
+msgstr ""
+
+#: lib/help.php:401
+msgid ""
+"NinjaFirewall will rotate its log automatically on the very first day of "
+"each month. If your site is very busy, you may want to allow it to rotate "
+"the log when it reaches a certain size (MB) as well. By default, if will "
+"rotate the log each month or earlier, if it reaches 2 megabytes."
+msgstr ""
+
+#: lib/help.php:403
+msgid ""
+"Rotated logs, if any, can be selected and viewed from the dropdown menu."
+msgstr ""
+
+#: lib/help.php:405
+msgid ""
+"If the log is too large, only the last 1500 lines will be displayed. It can "
+"be changed with this option."
+msgstr ""
+
+#: lib/help.php:407
+msgid ""
+"In addition to the firewall log, events can also be redirected to the syslog "
+"server (<code>LOG_USER</code> facility). If you have a shared hosting "
+"account, keep this option disabled as you do not have any access to the "
+"server logs."
+msgstr ""
+
+#: lib/help.php:408
+msgid "The logline uses the following format:"
+msgstr ""
+
+#: lib/help.php:411
+msgid "the process ID (PID)."
+msgstr ""
+
+#: lib/help.php:412
+msgid ""
+"the level of severity as it appears in the firewall log. It can be "
+"<code>CRITICAL</CODE>, <CODE>HIGH</CODE>, <CODE>MEDIUM</CODE>, <CODE>INFO</"
+"CODE>, <CODE>UPLOAD</CODE> or <CODE>DEBUG_ON</CODE>."
+msgstr ""
+
+#: lib/help.php:413
+msgid "the 7-digit incident ID."
+msgstr ""
+
+#: lib/help.php:414
+msgid "the user IPv4 or IPv6 address."
+msgstr ""
+
+#: lib/help.php:415
+msgid "the website (sub-)domain name."
+msgstr ""
+
+#: lib/help.php:427
+msgid ""
+"Centralized Logging lets you remotely access the firewall log of all your "
+"NinjaFirewall protected websites from one single installation. You do not "
+"need any more to log in to individual servers to analyse your log data."
+msgstr ""
+
+#: lib/help.php:428
+msgid "This is the public key that was created from your main server."
+msgstr ""
+
+#: lib/help.php:429
+msgid ""
+"Centralized Logging will keep working even if NinjaFirewall is disabled. "
+"Delete your public key if you want to disable it."
+msgstr ""
+
+#: lib/help.php:436
+msgid ""
+"Live Log lets you watch your blog traffic in real time, just like the Unix "
+"<code>tail -f</code> command. Note that requests sent to static elements "
+"like JS/CSS files and images are not managed by NinjaFirewall."
+msgstr ""
+
+#: lib/help.php:437
+msgid ""
+"You can enable/disable the monitoring process, change the refresh rate, "
+"clear the screen, enable automatic vertical scrolling, change the log format "
+"and select which traffic you want to view (HTTP/HTTPS)."
+msgstr ""
+
+#: lib/help.php:437
+msgid ""
+"You can also apply filters to include or exclude files and folders "
+"(REQUEST_URI)."
+msgstr ""
+
+#: lib/help.php:439
+msgid "Log Format"
+msgstr ""
+
+#: lib/help.php:440
+msgid "You can easily customize the log format. Possible values are:"
+msgstr ""
+
+#: lib/help.php:442
+msgid "The server date, time and timezone."
+msgstr ""
+
+#: lib/help.php:443
+msgid "Authenticated user (HTTP basic auth), if any."
+msgstr ""
+
+#: lib/help.php:444
+msgid ""
+"The client REMOTE_ADDR. If you are behind a load balancer or CDN, this will "
+"be its IP."
+msgstr ""
+
+#: lib/help.php:445
+msgid "HTTP method (e.g., GET, POST)."
+msgstr ""
+
+#: lib/help.php:446
+msgid "The URI which was given in order to access the page (REQUEST_URI)."
+msgstr ""
+
+#: lib/help.php:447
+msgid "The referrer (HTTP_REFERER), if any."
+msgstr ""
+
+#: lib/help.php:448
+msgid "The user-agent (HTTP_USER_AGENT), if any."
+msgstr ""
+
+#: lib/help.php:449
+msgid ""
+"HTTP_X_FORWARDED_FOR, if any. If you are behind a load balancer or CDN, this "
+"will likely be the visitor true IP."
+msgstr ""
+
+#: lib/help.php:452
+msgid "Additionally, you can include any of the following characters:"
+msgstr ""
+
+#: lib/help.php:454
+msgid ""
+"If you are using the optional <code>.htninja</code> configuration file to "
+"whitelist your IP, the Live Log feature will not work."
+msgstr ""
+
+#: lib/help.php:461
+msgid ""
+"Centralized Logging lets you remotely access the firewall log of all your "
+"NinjaFirewall protected websites from one single installation. You do not "
+"need any more to log in to individual servers to analyse your log data. "
+"There is no limit to the number of websites you can connect to, and they can "
+"be running any edition of NinjaFirewall: WP, WP+, Pro or Pro+."
+msgstr ""
+
+#: lib/help.php:463
+msgid ""
+"The secret key will be used to generate your public key. Enter at least 30 "
+"ASCII characters, or use the one randomly created by NinjaFirewall."
+msgstr ""
+
+#: lib/help.php:465
+msgid ""
+"As an additional protection layer, you can restrict access to the remote "
+"website(s) to the main server's IP only. You can use IPv4 or IPv6. If you do "
+"not want any IP restriction, enter the <code>*</code> character instead."
+msgstr ""
+
+#: lib/help.php:467
+msgid ""
+"This is the public key that you will need to upload to each remote website."
+msgstr ""
+
+#: lib/help.php:469
+msgid ""
+"Enter the full URL of your NinjaFirewall protected website(s) that you want "
+"to remotely access from the main server."
+msgstr ""
+
+#: lib/help.php:471
+msgid ""
+"Centralized Logging will keep working even if NinjaFirewall is disabled. Use "
+"this menu if you want to disable it."
+msgstr ""
+
+#: lib/help.php:477
+msgid "No help available for this page."
+msgstr ""
+
+#: lib/i18n_js.php:23
+msgid ""
+"Warning: ensure that you can access your admin console over HTTPS before "
+"enabling this option, otherwise you will lock yourself out of your site. "
+"Continue?"
+msgstr ""
+
+#: lib/i18n_js.php:27
+msgid "Refresh preview"
+msgstr ""
+
+#: lib/i18n_js.php:28
+msgid ""
+"Your message seems to contain Javascript code. For security reason, it "
+"cannot be previewed from the admin dashboard."
+msgstr ""
+
+#: lib/i18n_js.php:30
+msgid ""
+"Any character that is not a letter [a-zA-Z], a digit [0-9], a dot [.], a "
+"hyphen [-] or an underscore [_] will be removed from the filename and "
+"replaced with the substitution character. Continue?"
+msgstr ""
+
+#: lib/i18n_js.php:33
+msgid ""
+"Warning: you have selected to block all available countries in the "
+"Geolocation Access Control, you may lock yourself out of your site! Are you "
+"sure you want to continue?"
+msgstr ""
+
+#: lib/i18n_js.php:35
+msgid "Delete the current snapshot?"
+msgstr ""
+
+#: lib/i18n_js.php:37
+msgid "Enter at least one keyword or disable the Web Filter."
+msgstr ""
+
+#: lib/i18n_js.php:38
+msgid "Keywords must be from 4 to maximum 150 characters."
+msgstr ""
+
+#: lib/i18n_js.php:39
+msgid "The vertical bar \"|\" character is not allowed."
+msgstr ""
+
+#: lib/i18n_js.php:41
+msgid "No records were found that match the specified search criteria."
+msgstr ""
+
+#: lib/i18n_js.php:42
+msgid "Your public key is not valid."
+msgstr ""
+
+#: lib/i18n_js.php:43
+msgid "Please enter an IP address."
+msgstr ""
+
+#: lib/i18n_js.php:45
+msgid "No traffic yet, please wait"
+msgstr ""
+
+#: lib/i18n_js.php:46
+msgid "seconds..."
+msgstr ""
+
+#: lib/i18n_js.php:47
+msgid "Error: Live Log did not receive the expected response from your server:"
+msgstr ""
+
+#: lib/i18n_js.php:48
+msgid "Error: URL does not seem to exist (404 Not Found):"
+msgstr ""
+
+#: lib/i18n_js.php:49
+msgid "Error: Cannot find your log file. Try to reload this page."
+msgstr ""
+
+#: lib/i18n_js.php:50
+msgid "Error: The HTTP server returned the following error code:"
+msgstr ""
+
+#: lib/i18n_js.php:52
+msgid "Click the \"Save Options\" button to generate your new public key."
+msgstr ""
+
+#: lib/i18n_js.php:53
+msgid "You will need to upload that new key to the remote server(s)."
+msgstr ""
+
+#: lib/i18n_js.php:54
+msgid ""
+"Please enter a secret key, from 30 to 100 ASCII printable characters. It "
+"will be used to generate your public key."
+msgstr ""
+
+#: lib/i18n_js.php:56
+msgid "Please enter this server IP address."
+msgstr ""
+
+#: lib/i18n_js.php:58
+msgid ""
+"Enabling this option can result in a lot of entries written to the firewall "
+"log. Consider using it only for debugging purposes. Continue?"
+msgstr ""
+
+#: lib/misc.php:170
+#, php-format
+msgid "Unknown file type %s"
+msgstr ""
+
+#: lib/misc.php:176
+#, php-format
+msgid ""
+"Cannot find the \"%s\" file. Please review your NinjaFirewall installation."
+msgstr ""
+
+#: lib/misc.php:184
+#, php-format
+msgid "The \"%s\" is not writable. Please change its permissions."
+msgstr ""
+
+#: lib/misc.php:197
+#, php-format
+msgid "An error occurred while writing to the \"%s\" file."
+msgstr ""
+
+#: lib/misc.php:236
+msgid "N/A"
+msgstr ""
+
+#: lib/misc.php:237
+#, php-format
+msgid "Pro Edition (upgrade to %s)"
+msgstr ""
+
+#: lib/misc.php:238
+#, php-format
+msgid "(upgrade to %s)"
+msgstr ""
+
+#: lib/misc.php:239
+#, php-format
+msgid ""
+"This feature is only available in the <a href=\"%s\">Pro+ Edition</a> of "
+"NinjaFirewall."
+msgstr ""
+
+#: lib/summary_overview.php:32
+msgid "The log was deleted."
+msgstr ""
+
+#: lib/summary_overview.php:47 lib/summary_overview.php:58
+msgid "Warning, NinjaFirewall is not working and your site is not protected."
+msgstr ""
+
+#: lib/summary_overview.php:49
+#, php-format
+msgid "Error message: %s"
+msgstr ""
+
+#: lib/summary_overview.php:115
+msgid "License expiration"
+msgstr ""
+
+#: lib/summary_overview.php:125 lib/summary_overview.php:138
+msgid "Click here to renew it."
+msgstr ""
+
+#: lib/summary_overview.php:150
+msgid "Version"
+msgstr ""
+
+#: lib/summary_overview.php:159 lib/summary_overview.php:180
+msgid "Unable to retrieve updates information from NinjaFirewall server."
+msgstr ""
+
+#: lib/summary_overview.php:170
+msgid "A new version is available."
+msgstr ""
+
+#: lib/summary_overview.php:170
+msgid "Click here to update."
+msgstr ""
+
+#: lib/summary_overview.php:186 lib/summary_overview.php:496
+msgid "Changelog"
+msgstr ""
+
+#: lib/summary_overview.php:198
+#, php-format
+msgid "The public key is invalid. Please %scheck your configuration%s."
+msgstr ""
+
+#: lib/summary_overview.php:204
+msgid "No IP address restriction."
+msgstr ""
+
+#: lib/summary_overview.php:208
+#, php-format
+msgid "IP address %s is allowed to access NinjaFirewall's log on this server."
+msgstr ""
+
+#: lib/summary_overview.php:214
+#, php-format
+msgid "The whitelisted IP is not valid. Please %scheck your configuration%s."
+msgstr ""
+
+#: lib/summary_overview.php:226
+#, php-format
+msgid "Error: %s"
+msgstr ""
+
+#: lib/summary_overview.php:243
+msgid "Debugging"
+msgstr ""
+
+#: lib/summary_overview.php:247
+#, php-format
+msgid ""
+"NinjaFirewall is running in <i>Debug Mode</i>, do not forget to <a href=\"%s"
+"\">disable it</a> before going live."
+msgstr ""
+
+#: lib/summary_overview.php:262
+#, php-format
+msgid "The log is disabled."
+msgstr ""
+
+#: lib/summary_overview.php:262
+#, php-format
+msgid "Click here to re-enable it"
+msgstr ""
+
+#: lib/summary_overview.php:285
+#, php-format
+msgid ""
+"<a href=\"%s\">Access Control Source IP</a> is setup to use %s, however your "
+"server does not support that variable. All IP-based directives will fail."
+msgstr ""
+
+#: lib/summary_overview.php:299
+#, php-format
+msgid "You have a private IP: %s"
+msgstr ""
+
+#: lib/summary_overview.php:300
+#, php-format
+msgid ""
+"If your site is behind a reverse proxy or a load balancer, ensure that the "
+"<a href=\"%s\">Source IP</a> is setup accordingly."
+msgstr ""
+
+#: lib/summary_overview.php:316 lib/summary_overview.php:338
+msgid "CDN detection"
+msgstr ""
+
+#: lib/summary_overview.php:321 lib/summary_overview.php:324
+#: lib/summary_overview.php:343 lib/summary_overview.php:346
+#, php-format
+msgid "%s detected: you seem to be using %s CDN services."
+msgstr ""
+
+#: lib/summary_overview.php:322 lib/summary_overview.php:344
+#, php-format
+msgid ""
+"Ensure that you have setup your HTTP server or PHP to forward the correct "
+"visitor IP, otherwise use the <a href=\"%s\">.htninja configuration file</a>."
+msgstr ""
+
+#: lib/summary_overview.php:325 lib/summary_overview.php:347
+#, php-format
+msgid "Ensure that the <a href=\"%s\">Source IP</a> is setup accordingly."
+msgstr ""
+
+#: lib/summary_overview.php:360
+msgid "Log Directory"
+msgstr ""
+
+#: lib/summary_overview.php:363 lib/summary_overview.php:376
+#: lib/summary_overview.php:389
+#, php-format
+msgid ""
+"Warning, the \"%s\" directory is not writable, please chmod it to 0777 or "
+"equivalent."
+msgstr ""
+
+#: lib/summary_overview.php:373
+msgid "Cache Directory"
+msgstr ""
+
+#: lib/summary_overview.php:386
+msgid "Configuration Directory"
+msgstr ""
+
+#: lib/summary_overview.php:401
+msgid "Optional configuration file"
+msgstr ""
+
+#: lib/summary_overview.php:452
+msgid "Last login"
+msgstr ""
+
+#: lib/summary_overview.php:454 lib/summary_overview.php:472
+msgid "Admin Log"
+msgstr ""
+
+#: lib/summary_overview.php:483
+msgid "Delete log"
+msgstr ""
+
+#: lib/summary_stats.php:97
+msgid "You do not have any statistics for the current month."
+msgstr ""
+
+#: lib/summary_stats.php:118
+msgid "Statistics period"
+msgstr ""
+
+#: lib/summary_stats.php:122 lib/summary_stats.php:161
+msgid "Blocked threats"
+msgstr ""
+
+#: lib/summary_stats.php:126
+msgid "Threats level"
+msgstr ""
+
+#: lib/summary_stats.php:132
+msgid "Uploaded files"
+msgstr ""
+
+#: lib/summary_stats.php:140
+msgid "Average time per request"
+msgstr ""
+
+#: lib/summary_stats.php:141 lib/summary_stats.php:145
+#: lib/summary_stats.php:149
+msgid "seconds"
+msgstr ""
+
+#: lib/summary_stats.php:144
+msgid "Fastest request"
+msgstr ""
+
+#: lib/summary_stats.php:148
+msgid "Slowest request"
+msgstr ""
+
+#: lib/summary_stats.php:220
+msgid "Select monthly stats to view"
+msgstr ""
+
+#: login.php:74
+msgid ""
+"The following directory was found: \"install/\". Please delete it and reload "
+"this page to access the login page."
+msgstr ""
+
+#: login.php:88
+msgid "Error : cannot find the \"install.php\" file."
+msgstr ""
+
+#: login.php:126
+#, php-format
+msgid "Too many failed login attempts, you have been banned for %s minutes."
+msgstr ""
+
+#: login.php:138
+msgid "Your session has been closed."
+msgstr ""
+
+#: login.php:141
+msgid "Your session has expired."
+msgstr ""
+
+#: login.php:246
+msgid "Wrong username or password."
+msgstr ""
+
+#: login.php:247
+#, php-format
+msgid "Use <a href=\"%s\">this script</a> if you need to reset your password."
+msgstr ""
+
+#: login.php:316
+msgid "[NinjaFirewall] Admin console login"
+msgstr ""
+
+#: login.php:317
+msgid "Someone just logged in to your NinjaFirewall admin interface:"
+msgstr ""
+
+#: login.php:319
+msgid "Date:"
+msgstr ""
+
+#: login.php:349 login.php:395
+msgid "Admin login"
+msgstr ""
+
+#: login.php:404
+msgid "Username:"
+msgstr ""
+
+#: login.php:416
+msgid "Password:"
+msgstr ""

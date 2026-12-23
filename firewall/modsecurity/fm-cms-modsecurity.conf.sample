@@ -1,0 +1,96 @@
+# FM CMS Firewall - ModSecurity sample rule pack (Apache + ModSecurity 2.9/3.x + CRS)
+#
+# This file is a sample. Adapt the site path prefix (/FM-CMS) and the audit log
+# path to your host. ModSecurity runs before PHP and adds a layer above FM CMS
+# Firewall. It does not replace the firewall engine.
+#
+# ROLLOUT:
+#   1. Include this file with SecRuleEngine DetectionOnly for 7 to 14 days.
+#   2. Exercise admin login, page edit, media upload, contact form, ad serve,
+#      ad click, firewall console and backup download.
+#   3. Review the audit log. Add only narrow exclusions for the exact rule ID and
+#      field that caused a false block. Do not turn ModSecurity off for a path.
+#   4. Change SecRuleEngine to On and keep monitoring.
+
+# STAGE 1 - detection only (change to On only after the audit review):
+SecRuleEngine DetectionOnly
+
+# Request body limits that fit CMS uploads while still inspecting normal forms:
+SecRequestBodyAccess On
+SecRequestBodyLimit 33554432
+SecRequestBodyNoFilesLimit 131072
+SecRequestBodyInMemoryLimit 262144
+SecResponseBodyAccess Off
+
+# Keep the audit log readable by the site owner and keep retention short:
+SecAuditEngine RelevantOnly
+SecAuditLogRelevantStatus "^(?:5|4(?!04))"
+# Set this path for your host, for example:
+# SecAuditLog /var/log/apache2/fm-cms-modsecurity-audit.log
+# Set SecAuditLogParts to exclude full request bodies for login, contact and
+# ad forms if your host supports it:
+# SecAuditLogParts ABIJDEFHZ
+
+# Normal methods for the CMS and ad endpoints:
+SecAction "id:900000,phase:1,nolog,pass,t:none,setvar:tx.allowed_methods=GET POST HEAD OPTIONS"
+
+# CRS settings: keep paranoia level 1 and the default threshold first.
+# Adjust the CRS setup file path for your host; do not duplicate these if CRS
+# already sets them:
+# SecAction "id:900001,phase:1,nolog,pass,t:none,setvar:tx.blocking_paranoia_level=1"
+# SecAction "id:900002,phase:1,nolog,pass,t:none,setvar:tx.detection_paranoia_level=1"
+
+# FM CMS custom protection rules (IDs 9000101-9000102). In DetectionOnly these
+# only log. They become active when SecRuleEngine is changed to On.
+SecRule REQUEST_URI "@rx ^/(?:FM-CMS/)?firewall/(?:conf|nfwlog)/" \
+    "id:9000101,phase:1,deny,status:404,log,t:none,msg:'FM CMS: direct access to firewall private folder blocked'"
+
+SecRule REQUEST_URI "@rx ^/(?:FM-CMS/)?(?:\.fm-cms-firewall-loader\.php|data/firewall-bypass\.key)$" \
+    "id:9000102,phase:1,deny,status:404,log,t:none,msg:'FM CMS: direct access to firewall runtime secret blocked'"
+
+# TARGETED EXCLUSION - CMS page editor only.
+# The Quill editor sends HTML in the "content" field. CRS XSS rules can flag
+# normal links, images and formatting in this one field. Keep the rules active
+# for every other field and every other page. Adjust the path prefix and remove
+# updates for CRS rule IDs that are not installed on your host.
+<LocationMatch "^/FM-CMS/admin/edit-page\.php$">
+    SecRuleUpdateTargetById 941110 "!ARGS:content"
+    SecRuleUpdateTargetById 941120 "!ARGS:content"
+    SecRuleUpdateTargetById 941130 "!ARGS:content"
+    SecRuleUpdateTargetById 941140 "!ARGS:content"
+    SecRuleUpdateTargetById 941150 "!ARGS:content"
+    SecRuleUpdateTargetById 941160 "!ARGS:content"
+    SecRuleUpdateTargetById 941170 "!ARGS:content"
+    SecRuleUpdateTargetById 941180 "!ARGS:content"
+    SecRuleUpdateTargetById 941190 "!ARGS:content"
+    SecRuleUpdateTargetById 941200 "!ARGS:content"
+    SecRuleUpdateTargetById 941210 "!ARGS:content"
+    SecRuleUpdateTargetById 941220 "!ARGS:content"
+    SecRuleUpdateTargetById 941230 "!ARGS:content"
+    SecRuleUpdateTargetById 941240 "!ARGS:content"
+    SecRuleUpdateTargetById 941250 "!ARGS:content"
+    SecRuleUpdateTargetById 941260 "!ARGS:content"
+    SecRuleUpdateTargetById 941270 "!ARGS:content"
+    SecRuleUpdateTargetById 941280 "!ARGS:content"
+    SecRuleUpdateTargetById 941290 "!ARGS:content"
+    SecRuleUpdateTargetById 941300 "!ARGS:content"
+    SecRuleUpdateTargetById 941310 "!ARGS:content"
+    SecRuleUpdateTargetById 941320 "!ARGS:content"
+    SecRuleUpdateTargetById 941330 "!ARGS:content"
+    SecRuleUpdateTargetById 941340 "!ARGS:content"
+    SecRuleUpdateTargetById 941350 "!ARGS:content"
+</LocationMatch>
+
+# More targeted exclusions, to add only after the audit log shows a real false
+# block. Use a narrow path and one rule ID or one field per line.
+# <LocationMatch "^/FM-CMS/admin/media\.php$">
+#     SecRuleUpdateTargetById 941110 "!FILES:file"
+# </LocationMatch>
+#
+# <LocationMatch "^/FM-CMS/ad-system/click-ad\.php$">
+#     SecRuleRemoveById 942100
+# </LocationMatch>
+#
+# Keep SQL injection, remote code execution, path traversal and upload checks on
+# for /admin/, /contact.php, /ad-system/serve-ad.php, /ad-system/click-ad.php,
+# /honeypot.php and /firewall/.

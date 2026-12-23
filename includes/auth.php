@@ -23,6 +23,7 @@ if (session_status() === PHP_SESSION_NONE) {
 
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/functions.php';
+require_once __DIR__ . '/firewall.php';
 
 /**
  * Check if current user is logged in as admin
@@ -54,6 +55,8 @@ function attempt_login(string $username, string $password): bool {
         $_SESSION['admin_username'] = $user['username'];
         // Regenerate session ID for security
         session_regenerate_id(true);
+        // Give the signed-in admin a firewall bypass cookie for the dashboard.
+        firewall_set_admin_bypass_cookie();
         cms_audit_log('admin_login', 'CMS admin signed in.');
         return true;
     }
@@ -68,6 +71,7 @@ function admin_logout(): void {
         cms_audit_log('admin_logout', 'CMS admin signed out.');
     }
 
+    firewall_clear_admin_bypass_cookie();
     $_SESSION = [];
     if (ini_get('session.use_cookies')) {
         $params = session_get_cookie_params();

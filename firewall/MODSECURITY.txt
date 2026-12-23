@@ -1,0 +1,60 @@
+FM CMS Firewall - ModSecurity host checklist
+============================================
+
+FM CMS Firewall runs inside PHP. ModSecurity runs at the web server before
+PHP. Use both layers on a good host. ModSecurity reduces common attacks and
+bad bot traffic. It does not stop human click farms, so keep the ad click
+caps, budgets and firewall rate limits too.
+
+ASK THE HOST FOR
+----------------
+- Apache ModSecurity with the current OWASP Core Rule Set (CRS).
+- Start in DetectionOnly mode for 7 to 14 days, then switch to On:
+    SecRuleEngine DetectionOnly
+    SecRuleEngine On
+- CRS paranoia level 1 and the default anomaly score threshold at first.
+- Request body inspection with upload-friendly limits:
+    SecRequestBodyAccess On
+    SecRequestBodyNoFilesLimit 131072
+    SecRequestBodyLimit 33554432
+    SecRequestBodyInMemoryLimit 262144
+- Response body inspection off unless the host needs it.
+- Allowed methods: GET POST HEAD OPTIONS.
+- Audit log access for the site owner, short retention (for example 14 to 30
+  days), and no full POST body logging for login, contact or ad forms.
+- A documented process for narrow rule exclusions and a fast way to disable
+  a bad rule through the host panel.
+
+RULES AND EXCLUSIONS
+--------------------
+Do not ask for ModSecurity to be turned off for the whole site or for a whole
+endpoint. Ask for path, rule ID and field exclusions after the logs show a
+real false block.
+
+Check these paths during tuning:
+- /admin/ - Quill rich text editor, links, images and media uploads.
+- /contact.php and /contact - normal messages and the honeypot form.
+- /ad-system/serve-ad.php and /ad-system/click-ad.php - normal ad loads,
+  redirects and long destination URLs. Keep SQL injection and XSS checks on.
+- /firewall/ - console login token, session cookies and ping.
+- /admin/ backup download - ZIP response.
+- /honeypot.php - probe paths need normal decoy responses and logging.
+- Video ad uploads (MP4/WebM) and image uploads (JPG/PNG/GIF/WebP).
+
+Avoid blanket blocks for an empty user agent, a missing referer, long query
+strings or very low per-IP request limits. Ad pages and ad endpoints get many
+normal requests. Start around 120 to 300 requests per minute per IP, with
+tighter limits on login only.
+
+TEST BEFORE BLOCKING
+--------------------
+While ModSecurity is in DetectionOnly mode, test:
+1. Admin login, logout, page edit with images and links, media upload and
+   backup download.
+2. Contact form normal message and honeypot submission.
+3. Ad serve, ad click, video overlay and repeated page loads.
+4. Firewall console login, ping and loader test.
+5. Review the audit log after each test.
+
+Add only the exclusions the logs show are needed. Then switch to On and keep
+watching for false blocks.

@@ -56,6 +56,14 @@ require __DIR__ . '/admin-header.php';
     </div>
 </div>
 <div class="card">
+    <h2>Firewall</h2>
+    <p style="margin-bottom:12px;">Configure the local GPL firewall, whitelist your administrator IP, and install the .htaccess or .user.ini loader.</p>
+    <div class="actions">
+        <a href="<?= e(url('admin/firewall.php')) ?>" class="btn">Open Firewall Settings</a>
+    </div>
+</div>
+
+<div class="card">
     <h2>Quick Actions</h2>
     <div class="actions">
         <a href="<?= e(url('admin/edit-page.php?type=page')) ?>" class="btn">New Page</a>

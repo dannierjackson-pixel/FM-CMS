@@ -10,6 +10,11 @@ declare(strict_types=1);
 require_once __DIR__ . '/../ad-system/lib.php';
 require_once __DIR__ . '/../includes/path-honeypot.php';
 require_once __DIR__ . '/../includes/backup-dump.php';
+require_once __DIR__ . '/support/ad-test-kit.php';
+require_once __DIR__ . '/support/ad-endpoint-tests.php';
+require_once __DIR__ . '/support/firewall-loader-tests.php';
+require_once __DIR__ . '/support/firewall-core-tests.php';
+require_once __DIR__ . '/support/firewall-ad-tests.php';
 
 $passed = 0;
 $failed = 0;
@@ -383,9 +388,27 @@ check('installer lock keeps config and database files', is_file($installRoot . '
 @rmdir($installRoot . '/data');
 @rmdir($installRoot);
 
+// Firewall loader safety checks (temporary copies; live runtime files are not changed)
+runFirewallLoaderTests();
+
+// Core firewall checks (temporary copies; live config is not changed)
+runFirewallCoreTests();
+
+// Ad Server public flow checks through the live firewall rules (temp copy)
+runFirewallAdTests();
+
+// Ad endpoint checks: real HTTP requests, temporary database and test kit
+if (adTestKitCanConnect()) {
+    runAdEndpointTests();
+} else {
+    echo "SKIP: ad endpoint tests (MySQL test database is not available)\n";
+}
+
 // Password reset input checks
 $memPdo = new PDO('sqlite::memory:');
 check('bad reset token rejected', adsPasswordResetLookup($memPdo, 'bad-token') === null);
 check('short reset password rejected', !adsConsumePasswordReset($memPdo, 1, 1, 'short'));
+// Optional live HTTP checks are separate: run php tests/firewall-http-tests.php
+
 echo "\nPassed: $passed, Failed: $failed\n";
 exit($failed === 0 ? 0 : 1);

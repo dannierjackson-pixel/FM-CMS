@@ -305,29 +305,46 @@ TESTING YOUR EMBED
 6. In WordPress, check the result after caching. View the page source and
    confirm that data-video-ad-src and the script URL are still present.
 
-The browser checks were run in Edge with the page on http://localhost and
-the ad server on http://127.0.0.1.
+AUTOMATED TESTS
+---------------
+Run the main test suite from the project root:
+C:\xampp\php\php.exe tests\run-tests.php
 
-Four video overlay cases were tested:
-- No active video ad: the ad slot closed and the page video showed.
-- Active video ad with a real Skip click: the slot closed and the page video
-  showed.
-- Active video ad played to the end: the ended event fired, the slot closed
-  and the page video showed.
-- Active video ad open when the page sent a close message from its own origin
-  (http://localhost), which is not the ad origin: the slot stayed open. A
-  real Skip click from the ad origin then closed the slot and showed the page
-  video.
+The suite checks money logic, URL safety, ad markup, and the click tracker.
+When MySQL is available, it also runs real HTTP endpoint checks with a
+temporary database and a temporary ad server copy. These checks cover:
+- Public click redirects, click tracking, daily stats, and CPC charges.
+- Duplicate session clicks, bot user agents, and the daily visitor cap.
+- Daily and total budget limits that stop extra charges.
+- Paused, expired, and missing ads that return 404.
+- Private destination URLs that return 400.
+If MySQL is not available, the suite prints SKIP for the endpoint checks.
 
-Image zone and ad-slot.js cases tested (27 checks passed):
-- Cross-site iframes for main, mobile, articles and sidebar loaded their
-  image ad from the ad origin. Each image loaded with the expected alt text,
-  and each ad linked to the click tracker.
-- A responsive iframe with ad-slot.js loaded main at 1000 px with a height of
-  170 px, switched to mobile at 500 px with a height of 165 px, and switched
-  back to main at 1000 px. The correct image loaded in each state.
-- An existing iframe with src zone=main switched to mobile at 500 px and
-  back to main at 1000 px. The correct image loaded in each state.
+The tests/support/ad-test-kit.php helper and ad-test-kit-cli.php bridge
+create the temporary database, web folder, patched test config, and test
+ads. They copy no production config or uploads, and they remove everything
+when done.
+
+Optional real-browser checks (local XAMPP with Apache on port 80, MySQL,
+PHP CLI, and Microsoft Edge):
+node tests/browser/run-browser-tests.mjs
+
+The browser suite creates its own temporary database, web folder, and Edge
+profile, then removes them. It runs the page on http://localhost and the ad
+server on http://127.0.0.1. It covers:
+- All four image zones (main, mobile, articles, sidebar) loaded cross-site.
+  Each ad shows the expected image, links to the click tracker, opens a new
+  tab, redirects to the destination page, and records one click.
+- ad-slot.js switching a responsive iframe from main to mobile and back at
+  1000 px and 500 px, with the right image and height. It also checks an
+  existing iframe with a src attribute keeps its other query values.
+- Video overlay cases: no active video ad, a wrong-origin close message
+  that is ignored, a real Skip click, and playback to the end. The page
+  video shows again in each closing case.
+
+Set PHP_BINARY, EDGE_PATH, FM_TEST_WEB_ROOT, FM_TEST_DB_HOST, FM_TEST_DB_USER,
+or FM_TEST_DB_PASS to override local defaults. The browser suite is optional
+because it needs a real browser and local web server.
 
 TROUBLESHOOTING
 ---------------
@@ -556,6 +573,104 @@ ADVERTISER REPORTS
 The Reports page shows 7, 30 or 90 day ranges, totals, a per-zone breakdown,
 spend per ad, budget left and budget pacing. The weekly summary email is sent
 on Mondays to active advertisers with ads unless they turn it off.
+
+FIREWALL (FM CMS FIREWALL)
+--------------------------
+FM CMS includes FM CMS Firewall, a GPL derivative of NinjaFirewall
+(NinjaFirewall (c) NinTechNet, https://nintechnet.com/). The firewall folder
+keeps the original GNU GPL v3 license at firewall/license.txt. Changes made
+for FM CMS are listed in firewall/NOTICE.txt. All firewall features are
+unlocked and no license key or remote update service is required.
+
+SETUP IN THE DASHBOARD
+1. Sign in to Admin and open the Firewall page.
+2. Click Initialize Firewall. This creates the local firewall configuration,
+   connects the firewall console login to the CMS admin account and adds
+   your current IP to the administrator whitelist.
+3. Choose a loader for your host:
+   - .htaccess: use on Apache with PHP as a module (XAMPP and many shared
+     hosts).
+   - .user.ini: use on PHP-FPM, CGI or FastCGI hosts (cPanel, LiteSpeed and
+     most live hosts). Do not use .htaccess php_value on PHP-FPM.
+4. Click Install .htaccess Loader or Install .user.ini Loader, then click
+   Test Firewall. The test passes when the firewall is active.
+5. Open Firewall Console and sign in with the same username and password as
+   the CMS admin account. Change the CMS password on Admin > Password to
+   keep the console login in sync.
+
+The Dashboard installer keeps your existing .htaccess rules and only adds or
+replaces the block between the FM CMS Firewall markers. Removing a loader
+stops the firewall from starting; the firewall files stay in firewall/.
+
+The .htaccess and .user.ini loader blocks contain only relative names.
+The Dashboard writes the host-specific engine path to a runtime guard file
+named .fm-cms-firewall-loader.php in the host document root (public_html or
+htdocs). That runtime file is generated per host and is not committed or
+shipped. The .htaccess block checks that the guard file exists before it sets
+auto_prepend_file. The .user.ini block points to the shipped fm-cms-loader.php
+file, which loads the runtime guard only when both the guard and
+firewall/firewall.php exist. A second copy of fm-cms-loader.php in firewall/
+acts as an include_path fallback if one copy is missing. If the guard file,
+the runtime guard target, or firewall/firewall.php is missing, the site still
+loads without the firewall and does not stop with a PHP fatal error. Reinstall
+the loader from Admin > Firewall after moving the site. Add
+.fm-cms-firewall-loader.php to your backup and migration checks when you
+move to a new host, or simply run Install again on the new host.
+
+ADMINISTRATOR ACCESS AND LOCKOUT RECOVERY
+- The administrator IP whitelist is stored in firewall/conf/admin-whitelist.php
+  (one IP or CIDR range per line). Whitelisted IPs bypass every firewall rule.
+- Admin > Firewall lets you add or remove IPs and has a button to whitelist
+  your current IP. Keep at least one admin IP or IP range in the list.
+- The CMS login page /admin/login.php is always allowed through the firewall.
+  A successful CMS admin login also sets a signed bypass cookie for /admin/
+  and /firewall/, so an admin can reach the Dashboard even if their IP changes.
+  The cookie is cleared on logout and refreshed when the password changes.
+- If the Dashboard is blocked, sign in again at /admin/login.php. From the
+  Dashboard, whitelist your current IP. If you cannot reach the Dashboard at
+  all, edit firewall/conf/admin-whitelist.php and add your IP, or remove the
+  # BEGIN FM CMS Firewall ... # END FM CMS Firewall block from .htaccess or
+  .user.ini to stop the loader, then fix the whitelist and reinstall the
+  loader. On Apache with mod_php, a missing guard file also makes the
+  .htaccess block skip auto_prepend safely.
+
+Firewall pages in the console include Access Control, File Guard, Web Filter,
+Live Log, Centralized Logging, Firewall Log, Rules Editor and the firewall
+options and policies. The firewall configuration, logs and bypass key are
+runtime files and are not part of the source package.
+
+MODSECURITY ON THE HOST (OPTIONAL, FOR TECHNICAL USERS)
+-------------------------------------------------------
+FM CMS Firewall runs inside PHP. ModSecurity runs at the web server before
+PHP and is a useful extra layer on a good host. Ask the host for Apache
+ModSecurity with the OWASP Core Rule Set (CRS).
+
+- Start with SecRuleEngine DetectionOnly for 7 to 14 days. Review the audit
+  log, add narrow exclusions, then switch to SecRuleEngine On.
+- Use CRS paranoia level 1 and the default anomaly score threshold first.
+- Inspect request bodies with limits that fit uploads:
+  SecRequestBodyAccess On, SecRequestBodyNoFilesLimit 131072,
+  SecRequestBodyLimit 33554432, SecRequestBodyInMemoryLimit 262144.
+- Keep response body inspection off and allow GET POST HEAD OPTIONS.
+- Do not turn ModSecurity off for the whole site or a whole endpoint. Exclude
+  only the rule ID and field shown in the logs.
+- Tune likely false-block areas: /admin/ rich text editor, media and video
+  uploads, /contact.php, /ad-system/serve-ad.php and click-ad.php,
+  /firewall/, backup download and honeypot.php.
+- Do not log full POST bodies for login, contact or ad forms. Ask for audit
+  log access, short log retention and a fast rule-disable process.
+- Test admin login, page edit, uploads, contact form, ad serve/click, firewall
+  console and backup download in detection mode before blocking.
+
+See firewall/MODSECURITY.txt for a short checklist to give the host.
+A ready-to-adapt sample rule pack is in
+firewall/modsecurity/fm-cms-modsecurity.conf.sample. It starts in
+DetectionOnly mode, sets upload-friendly body limits, blocks direct access to
+firewall private folders, and removes only the CMS editor "content" field from
+CRS XSS rules on edit-page.php. Change the /FM-CMS path prefix, audit log path
+and CRS rule IDs to match the host. Add more exclusions only after the audit
+log shows a real false block. For the live loader/receiver checks, run
+php tests/firewall-http-tests.php against a local or test site.
 
 AUTOMATED CHECKS
 ----------------

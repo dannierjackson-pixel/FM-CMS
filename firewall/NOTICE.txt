@@ -1,0 +1,31 @@
+FM CMS Firewall
+===============
+
+This folder contains a modified derivative work of NinjaFirewall 4.3.2
+(Pro Edition), (c) NinTechNet, https://nintechnet.com/.
+
+The original program is licensed under the GNU General Public License,
+version 3 or later. The full license text is kept unchanged in
+license.txt in this folder.
+
+Changes made for FM CMS
+-----------------------
+- Unlocked the full feature set for local use in FM CMS. All edition
+  gates are enabled and no license key or remote license check is used.
+- Added a protected administrator IP whitelist and an administrator
+  session bypass so the CMS dashboard stays reachable.
+- Added working Access Control, File Guard, Web Filter, Live Log and
+  Centralized Logging features and engine hooks.
+- Disabled vendor update and license network calls.
+- Added an FM CMS dashboard control panel to initialize the firewall,
+  manage the administrator IP whitelist, install or remove the
+  .htaccess / .user.ini loader, and test whether the firewall is active.
+- Rebranded the interface as FM CMS Firewall while keeping the original
+  copyright and GPL notices in the source files.
+
+The modified files keep their original copyright and GPL v3 notices and
+carry a "Modified for FM CMS" note.
+
+This program is distributed in the hope that it will be useful, but
+WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See license.txt.

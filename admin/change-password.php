@@ -33,9 +33,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } elseif ($new === $current) {
             $error = 'Choose a password that differs from your current one.';
         } else {
+            $newHash = password_hash($new, PASSWORD_DEFAULT);
             $update = $db->prepare('UPDATE users SET password_hash = ? WHERE id = ?');
-            $update->execute([password_hash($new, PASSWORD_DEFAULT), (int) $_SESSION['admin_id']]);
+            $update->execute([$newHash, (int) $_SESSION['admin_id']]);
             session_regenerate_id(true);
+            firewall_sync_admin_credentials(['username' => (string) ($_SESSION['admin_username'] ?? ''), 'password_hash' => $newHash]);
+            firewall_set_admin_bypass_cookie();
             cms_audit_log('password_change', 'CMS admin password was changed.');
             set_flash('success', 'Password changed.');
             redirect('/admin/change-password.php');
